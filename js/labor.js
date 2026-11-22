@@ -259,6 +259,8 @@ function laborZeichnen() {
   // Gerade durch (x₀ | y₀) mit Steigung k über den ganzen Ausschnitt
   const gerade = (k, kl) => `<line class="${kl}" x1="${X(-w)}" y1="${fS.Y(y0 - k * (w + x0))}" x2="${X(w)}" y2="${fS.Y(y0 + k * (w - x0))}"/>`;
   const h = +$('#labH').value, xq = x0 + h, yq = f(xq), ms = (yq - y0) / h;
+  // Gezeichnete Breite des Steigungsdreiecks: bei steilen Tangenten oder kleinem Ausschnitt kleiner (ähnliches Dreieck), beschriftet bleibt es mit 1 und m
+  const sdx = () => [1, .5, .25, .1, .05, .02, .01].find(d => d <= w / 2 && Math.abs(m) * d <= .25 * (fS.hi - fS.lo)) ?? .01;
   // Punkt P, auf Wunsch mit Tangente und Steigungsdreieck, Sekante durch Q und Normale
   const punktP = (dreieck, sekante, normale) => {
     if (!isFinite(y0)) return '';
@@ -270,9 +272,10 @@ function laborZeichnen() {
     if (normale && isFinite(m)) s += Math.abs(m) < 1e-9 ? `<line class="normale" x1="${X(x0)}" y1="0" x2="${X(x0)}" y2="${fS.H}"/>` : gerade(-1 / m, 'normale');
     if (dreieck && isFinite(m)) {
       s += gerade(m, 'tangente');
-      s += `<path class="dreieck" d="M${X(x0)},${Y(y0)}H${X(x0 + 1)}V${Y(y0 + m)}"/>
-        <text x="${X(x0 + .5)}" y="${Y(y0) + (m > 0 ? 15 : -7)}" text-anchor="middle">1</text>
-        <text class="lbl" x="${X(x0 + 1) + 6}" y="${Y(y0 + m / 2) + 4}">${labZahl(m)}</text>`;
+      const dx = sdx();
+      s += `<path class="dreieck" d="M${X(x0)},${Y(y0)}H${X(x0 + dx)}V${Y(y0 + m * dx)}"/>
+        <text x="${X(x0 + dx / 2)}" y="${Y(y0) + (m > 0 ? 15 : -7)}" text-anchor="middle">1</text>
+        <text class="lbl" x="${X(x0 + dx) + 6}" y="${Y(y0 + m * dx / 2) + 4}">${labZahl(m)}</text>`;
     }
     return s + `<circle class="punkt" cx="${X(x0)}" cy="${Y(y0)}" r="5.5"/>` + (sekante ? `<text class="lbl" x="${X(x0) - 8}" y="${Y(y0) - 8}" text-anchor="end">P</text>` : '');
   };
