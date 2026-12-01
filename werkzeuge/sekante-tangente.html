@@ -54,7 +54,10 @@ th{color:var(--muted);font-weight:600;font-size:.75rem;text-transform:uppercase;
 td:first-child,th:first-child{text-align:left}
 tr.l td:first-child{color:var(--q)} tr.r td:first-child{color:var(--sec)}
 .empty{color:var(--muted);font-size:.85rem;padding:6px 0}
-.formula{font-size:.95rem;color:var(--ink2);text-align:center;padding:4px 0}
+.formula{font-size:.95rem;color:var(--ink2);text-align:center;padding:4px 0;font-variant-numeric:tabular-nums}
+#fv{font-size:.9rem;line-height:2.4}
+#fv .ln{display:block;white-space:nowrap}
+#fv .frac{line-height:1.35}
 .frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 4px}
 .frac span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}
 .frac span:last-child{padding:0 4px}
@@ -100,7 +103,7 @@ tr.l td:first-child{color:var(--q)} tr.r td:first-child{color:var(--sec)}
         <button class="btn grow" id="reset">↺ Zurücksetzen</button>
       </div>
       <div style="margin-top:12px">
-        <div class="row" style="justify-content:space-between;font-size:.85rem;color:var(--muted)"><span>Q links</span><span>Abstand h von Q zu P (von Hand)</span><span>Q rechts</span></div>
+        <div class="row" style="justify-content:space-between;font-size:.85rem;color:var(--muted)"><span>Q links</span><span>Abstand x₂ − x₁ (von Hand)</span><span>Q rechts</span></div>
         <input type="range" id="hs" min="-1" max="1" step="0.001">
       </div>
       <label class="toggle" style="margin-top:8px"><input type="checkbox" id="zoom"> Lupe: mit Q an P heranzoomen</label>
@@ -109,22 +112,23 @@ tr.l td:first-child{color:var(--q)} tr.r td:first-child{color:var(--sec)}
 
     <div class="big">
       <div class="formula">m<sub>s</sub> =
-        <span class="frac"><span>f(x₀ + h) − f(x₀)</span><span>h</span></span></div>
+        <span class="frac"><span>f(x₂) − f(x₁)</span><span>x₂ − x₁</span></span></div>
+      <div class="formula" id="fv"></div>
       <div class="m" id="mv">–</div>
       <div class="t">Steigung der Sekante durch P und Q</div>
       <div class="limit" id="lim"></div>
     </div>
 
     <div class="vals">
-      <span class="k">P</span><span id="pv"></span>
-      <span class="k">Q</span><span id="qv"></span>
-      <span class="k">Abstand h</span><span id="hv"></span>
+      <span class="k">P(x₁ | f(x₁))</span><span id="pv"></span>
+      <span class="k">Q(x₂ | f(x₂))</span><span id="qv"></span>
+      <span class="k">Abstand x₂ − x₁</span><span id="hv"></span>
     </div>
 
     <div>
       <div class="lbl">Protokoll</div>
-      <table><thead><tr><th>Seite</th><th>h</th><th>m<sub>s</sub></th></tr></thead><tbody id="log"></tbody></table>
-      <div class="empty" id="logEmpty">Starte eine Animation – bei h = ±1; 0,5; 0,1; 0,01; … wird mitgeschrieben.</div>
+      <table><thead><tr><th>Seite</th><th>x₂ − x₁</th><th>m<sub>s</sub></th></tr></thead><tbody id="log"></tbody></table>
+      <div class="empty" id="logEmpty">Starte eine Animation – bei x₂ − x₁ = ±1; 0,5; 0,1; 0,01; … wird mitgeschrieben.</div>
     </div>
   </aside>
 </div>
@@ -152,8 +156,15 @@ const fmt=(v,d=4)=>{ if(!isFinite(v)) return "–";
 const fmtH=v=>{const a=Math.abs(v); const d=a>=0.1?2:Math.min(6,Math.ceil(-Math.log10(a))+1); return fmt(v,d);};
 const fmtM=v=>fmt(v,6);
 
-function hFromSlider(s){ const a=Math.abs(s); const hm=F.hmax||2; return Math.sign(s)*hm*(Math.pow(10,4*a)-1)/(1e4-1); }
-function sliderFromH(v){ const hm=F.hmax||2; const a=Math.min(1,Math.abs(v)/hm); return Math.sign(v)*Math.log10(a*(1e4-1)+1)/4; }
+function hMax(side){
+  const [a,b,c,d]=F.view, mx=(b-a)*0.06, my=(d-c)*0.08;
+  let hh=F.hmax||2;
+  for(let k=0;k<200;k++){ const xq=x0+side*hh, yq=F.f(xq);
+    if(xq>a+mx && xq<b-mx && isFinite(yq) && yq>c+my && yq<d-my) break; hh*=0.97; }
+  return hh;
+}
+function hFromSlider(s){ const a=Math.abs(s); const hm=hMax(s<0?-1:1); return Math.sign(s)*hm*(Math.pow(10,4*a)-1)/(1e4-1); }
+function sliderFromH(v){ const hm=hMax(v<0?-1:1); const a=Math.min(1,Math.abs(v)/hm); return Math.sign(v)*Math.log10(a*(1e4-1)+1)/4; }
 
 function view(){
   const [a,b,c,d]=F.view;
@@ -200,7 +211,12 @@ function draw(){
   // triangle
   if($("tri").checked && !tiny){
     el("path",{d:`M${X(x0)} ${Y(yp)} L${X(xq)} ${Y(yp)} L${X(xq)} ${Y(yq)}`,fill:"none",stroke:"var(--tri)","stroke-width":2,"stroke-dasharray":"6 4"});
-    const th=el("text",{x:(X(x0)+X(xq))/2,y:Y(yp)+(yq>=yp?18:-8),"text-anchor":"middle","font-size":13,fill:"var(--tri)","font-weight":600}); th.textContent="h = "+fmtH(h);
+    const big=Math.abs(X(xq)-X(x0))>70 && Math.abs(Y(yq)-Y(yp))>24;
+    if(big){
+    const th=el("text",{x:(X(x0)+X(xq))/2,y:Y(yp)+(yq>=yp?18:-8),"text-anchor":"middle","font-size":13,fill:"var(--tri)","font-weight":600,stroke:"#fff","stroke-width":4,"paint-order":"stroke"}); th.textContent="x₂ − x₁ = "+fmtH(h);
+    const tv=el("text",{x:X(xq)+(h>0?8:-8),y:(Y(yp)+Y(yq))/2+4,"text-anchor":h>0?"start":"end","font-size":13,fill:"var(--tri)","font-weight":600,stroke:"#fff","stroke-width":4,"paint-order":"stroke"}); tv.textContent="f(x₂) − f(x₁) = "+fmt(yq-yp,4);
+    const bb=tv.getBBox(); if(bb.x+bb.width>W-4 || bb.x<4){ tv.setAttribute("text-anchor",h>0?"end":"start"); tv.setAttribute("x",X(xq)+(h>0?-8:8)); }
+    }
   }
   // points
   const pt=(x,y,col,lab,anchorLeft)=>{ el("circle",{cx:X(x),cy:Y(y),r:6.5,fill:col,stroke:"#fff","stroke-width":2});
@@ -213,6 +229,12 @@ function draw(){
   $("qv").textContent=tiny?"fällt praktisch mit P zusammen":`(${fmtH(xq)} | ${fmt(yq,6)})`;
   $("hv").textContent=fmtH(h)+(h<0?"  (Q links von P)":"  (Q rechts von P)");
   $("mv").textContent=fmtM(m);
+  const par=v=>v.startsWith("−")?"("+v+")":v;
+  const sx1=fmt(x0), sx2=fmtH(xq), sy1=fmt(yp,4), sy2=fmt(yq,4);
+  const fr=(z,n)=>`<span class="frac"><span>${z}</span><span>${n}</span></span>`;
+  $("fv").innerHTML = tiny ? "Q liegt praktisch auf P." :
+    `<span class="ln">m<sub>s</sub> = ${fr(`f(${sx2}) − f(${sx1})`,`${sx2} − ${par(sx1)}`)}</span>`+
+    `<span class="ln">= ${fr(`${sy2} − ${par(sy1)}`,fmtH(h))} = ${fmtM(m)}</span>`;
   const L=$("lim");
   if(Math.abs(h)<=0.0011){ L.classList.add("on"); L.textContent=`Grenzwert: m_s strebt gegen ${fmt(F.d(x0))} – das ist die Steigung der Tangente in P.`; }
   else L.classList.remove("on");
@@ -228,7 +250,7 @@ function addLog(hv){
 function clearLog(){ $("log").innerHTML=""; $("logEmpty").style.display=""; logged=new Set(); }
 
 function start(side){
-  stop(); clearLog(); dir=side; h=side*(F.hmax||2);
+  stop(); clearLog(); dir=side; h=side*hMax(side);
   let last=performance.now();
   const tick=now=>{
     const dt=Math.min(50,now-last); last=now;
@@ -254,12 +276,12 @@ $("pause").onclick=()=>{
       if(Math.abs(nh)<=1e-4){h=side*1e-4;draw();stop();return;} h=nh;draw();anim=requestAnimationFrame(tick);};
     anim=requestAnimationFrame(tick); $("pause").textContent="⏸ Pause"; }
 };
-$("reset").onclick=()=>{ stop(); clearLog(); dir=0; h=(F.hmax||2); draw(); $("pause").textContent="⏸ Pause"; };
+$("reset").onclick=()=>{ stop(); clearLog(); dir=0; h=hMax(1); draw(); $("pause").textContent="⏸ Pause"; };
 hs.oninput=()=>{ stop(); let v=hFromSlider(+hs.value); if(Math.abs(v)<1e-4) v=(+hs.value<0?-1:1)*1e-4; h=v; dir=Math.sign(v); draw(); };
 $("zoom").onchange=draw; $("tri").onchange=draw;
-function setFunc(i){ F=FUNCS[i]; x0s.min=F.x0[0]; x0s.max=F.x0[1]; x0=F.x0d; x0s.value=x0; $("x0v").textContent=fmt(x0); stop(); clearLog(); h=(F.hmax||2); dir=0; draw(); }
+function setFunc(i){ F=FUNCS[i]; x0s.min=F.x0[0]; x0s.max=F.x0[1]; x0=F.x0d; x0s.value=x0; $("x0v").textContent=fmt(x0); stop(); clearLog(); h=hMax(1); dir=0; draw(); }
 fsel.onchange=()=>setFunc(+fsel.value);
-x0s.oninput=()=>{ x0=+x0s.value; $("x0v").textContent=fmt(x0); stop(); clearLog(); h=(F.hmax||2); draw(); };
+x0s.oninput=()=>{ x0=+x0s.value; $("x0v").textContent=fmt(x0); stop(); clearLog(); h=hMax(1); draw(); };
 setFunc(0);
 })();
 </script>
