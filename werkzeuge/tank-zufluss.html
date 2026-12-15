@@ -277,6 +277,8 @@ function anzeige() {
 let akku = 0;
 function schritt(dtReal) {
   const echt = DT * SEK_PRO_MIN; let hinweis = "";
+  if (!fn && rate === 0) { $("msg").style.color = "var(--muted)"; $("msg").textContent = "Hahn zu: Die Zeit steht. Öffne den Hahn, dann geht es weiter."; akku = 0; return; }
+  $("msg").style.color = "";
   akku += dtReal;
   while (akku >= echt && t < TMAX - 1e-9) {
     if (fn) setRate(fn(t + DT / 2));
