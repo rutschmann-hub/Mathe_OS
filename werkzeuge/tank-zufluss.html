@@ -341,7 +341,7 @@ function zeichneGraf() {
     gx.strokeStyle = "#7c3aed"; gx.lineWidth = 2; gx.setLineDash([7, 5]);
     for (const x of [ma, mb]) { gx.beginPath(); gx.moveTo(px(x), P1.t); gx.lineTo(px(x), P3.b); gx.stroke(); }
     gx.setLineDash([]);
-    for (const [x, nm] of [[ma, "a"], [mb, "b"]]) { gx.fillStyle = "#7c3aed"; gx.beginPath(); gx.arc(px(x), P1.t - 12, 12, 0, 7); gx.fill(); gx.fillStyle = "#fff"; gx.font = "700 14px Inter, sans-serif"; gx.textAlign = "center"; gx.fillText(nm, px(x), P1.t - 7); }
+    for (const [x, nm] of [[ma, "a"], [mb, "b"]]) { gx.fillStyle = "#7c3aed"; gx.beginPath(); gx.arc(px(x), P1.t + 14, 12, 0, 7); gx.fill(); gx.fillStyle = "#fff"; gx.font = "700 14px Inter, sans-serif"; gx.textAlign = "center"; gx.fillText(nm, px(x), P1.t + 19); }
     gx.fillStyle = "#7c3aed";
     for (const [x, v] of [[ma, a0], [mb, b0]]) { gx.beginPath(); gx.arc(px(x), py(P2, v), 6, 0, 7); gx.fill(); gx.beginPath(); gx.arc(px(x), py(P3, v + B0), 6, 0, 7); gx.fill(); }
   }
@@ -451,7 +451,7 @@ gc.addEventListener("pointerdown", e => {
   const [x, y] = gpos(e);
   if (raten) { const k = TMAX / (NP - 1); for (let i = 0; i < NP; i++) if (Math.hypot(x - px(i * k), y - py(P1, pts[i])) < 24) { zieh = { p: i }; break; } }
   if (!zieh && mess) {
-    for (const w of ["a", "b"]) { const xx = px(w === "a" ? ma : mb); if (Math.hypot(x - xx, y - (P1.t - 12)) < 26 || (Math.abs(x - xx) < 14 && y > P1.t && y < P3.b)) { zieh = { m: w }; break; } }
+    for (const w of ["a", "b"]) { const xx = px(w === "a" ? ma : mb); if (Math.hypot(x - xx, y - (P1.t + 14)) < 26 || (Math.abs(x - xx) < 14 && y > P1.t && y < P3.b)) { zieh = { m: w }; break; } }
   }
   if (zieh) { gc.setPointerCapture(e.pointerId); if (zieh.p !== undefined && t > 0) neu(); bewege(e); }
 });
