@@ -82,6 +82,7 @@ function inhalt(x, kurs) {
       <details><summary>Lösung Schritt für Schritt</summary><div class="inner"><ol class="steps">${x.beispiel.schritte.map(s => `<li>${s}</li>`).join('')}</ol></div></details>
       <div class="fehler">${x.fehler}</div></div></section>
     ${x.labor ? laborSek(x.labor) : ''}
+    ${x.werkzeug ? werkzeugSek(x.werkzeug) : ''}
     ${videoSek(x.video)}
     <section class="sec">${h2('uebungen', 'Übungen')}
       ${ue.map((u, i) => `<div class="ue"><span class="nr">${i + 1}</span><div>${u.aufgabe}${stufeTag(u.niveau)}${u.kurs === 'lk' ? '<span class="tag-lk">LK</span>' : ''}</div>
@@ -96,6 +97,13 @@ function inhalt(x, kurs) {
       ${x.test.map((q, i) => `<div class="q" data-i="${i}"><div class="fr">${q.frage}</div>
         <div class="opts">${q.optionen.map((o, j) => `<button data-j="${j}">${o}</button>`).join('')}</div><div class="fb"></div></div>`).join('')}
       <div class="score" id="score"></div></section>`;
+}
+
+// Eigenständiges Werkzeug aus werkzeuge/ eingebettet (x.werkzeug = { titel, text, url })
+function werkzeugSek(w) {
+  return `<section class="sec">${h2('labor', w.titel)}<p>${w.text}</p>
+    <iframe class="werkzeug" src="${w.url}" title="${w.titel}" loading="lazy"></iframe>
+    <p class="werkzeug-link"><a href="${w.url}" target="_blank" rel="noopener">In eigenem Fenster öffnen ↗</a></p></section>`;
 }
 
 function videoSek(v) {

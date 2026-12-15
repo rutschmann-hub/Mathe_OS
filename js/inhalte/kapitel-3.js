@@ -10,6 +10,7 @@ Object.assign(INHALTE, {
   // ===== Basisfach III.1 · Leistungsfach III.1 =====
   'Rekonstruieren einer Größe': {
     video: null,
+    werkzeug: { titel: 'Ausprobieren: Tank mit Hahn', url: 'werkzeuge/tank-zufluss.html', text: 'Stelle den Hahn auf Zufluss oder Abfluss und starte die Zeit. Die Fläche unter dem Graphen der Rate ist die Änderung der Wassermenge im Tank.' },
     kurz: String.raw`Bisher haben wir aus einer Größe ihre Änderungsrate berechnet. Jetzt geht es zurück: Kennt man die <b>Änderungsrate</b> (zum Beispiel Zuflussrate oder Geschwindigkeit), kann man die Größe selbst <b>rekonstruieren</b> – als Flächeninhalt unter dem Graphen der Rate.`,
     merk: {
       zeilen: [
