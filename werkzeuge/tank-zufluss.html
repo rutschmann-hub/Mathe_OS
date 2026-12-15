@@ -81,7 +81,12 @@ input[type=range]{width:100%;accent-color:var(--q)}
       <div class="big">
         <div class="f">B(t) = B(0) + ∫<sub>0</sub><sup>t</sup> r(s) ds</div>
         <div class="kopf"><span class="m" id="formel"></span><span id="zeit" style="color:var(--muted)"></span></div>
-        <div class="f" style="margin-top:6px">Bisher zugeflossen: <b style="color:var(--pos)" id="vzu"></b> &nbsp; abgeflossen: <b style="color:var(--neg)" id="vab"></b> &nbsp; Bilanz (Integral): <b id="vil"></b></div>
+        <div class="vals" style="margin-top:8px;font-size:.92rem">
+          <span class="k">Teilfläche oberhalb (Zufluss)</span><b style="color:var(--pos)" id="vzu"></b>
+          <span class="k">Teilfläche unterhalb (Abfluss)</span><b style="color:var(--neg)" id="vab"></b>
+          <span class="k"><b style="color:var(--ink)">Integral = Bilanz</b> (beide verrechnet)</span><b id="vil"></b>
+          <span class="k">Gesamtmenge geflossen (Beträge addiert)</span><b id="vgs"></b>
+        </div>
       </div>
     </div>
   </div>
@@ -214,7 +219,7 @@ function zeichneGraf() {
   // Integral: Bilanz seit Start = Fläche unter r(t) bis t (Zu- und Abfluss zusammen)
   P2.lo = -B0; P2.hi = BMAX - B0;
   const tk = []; for (let v = Math.ceil(P2.lo / 20) * 20; v <= P2.hi; v += 20) tk.push(v);
-  achsen(P2, tk, "Integral ∫₀ᵗ r(s) ds in l: Bilanz seit Start (Zu- und Abfluss zusammen)");
+  achsen(P2, tk, "Integralfunktion I(t) = ∫₀ᵗ r(s) ds in l: Bilanz seit Start (Zu- und Abfluss verrechnet)");
   for (let i = 0; i < n; i++) {
     const v = hist[i].B - B0, x0 = px(i * DT), x1 = px((i + 1) * DT);
     gx.fillStyle = v >= 0 ? "rgba(22,163,74,.35)" : "rgba(220,38,38,.35)";
@@ -242,7 +247,7 @@ function zeichneGraf() {
 
 function anzeige() {
   $("formel").textContent = fmt(B) + " l = " + fmt(B0, 0) + " l " + (integral < 0 ? "−" : "+") + " " + fmt(Math.abs(integral)) + " l";
-  $("vzu").textContent = "+" + fmt(zu) + " l"; $("vab").textContent = fmt(ab) + " l"; $("vil").textContent = (integral > 0 ? "+" : "") + fmt(integral) + " l"; $("b0v").textContent = fmt(B0, 0) + " l";
+  $("vgs").textContent = fmt(zu - ab) + " l"; $("vzu").textContent = "+" + fmt(zu) + " l"; $("vab").textContent = fmt(ab) + " l"; $("vil").textContent = (integral > 0 ? "+" : "") + fmt(integral) + " l"; $("b0v").textContent = fmt(B0, 0) + " l";
   $("zeit").textContent = "t = " + fmt(t) + " min";
   $("play").textContent = laeuft ? "⏸ Pause" : "▶ Start";
   document.querySelectorAll(".presets .btn").forEach(b => b.style.outline = (+b.dataset.r === rate) ? "2px solid var(--primary)" : "");
