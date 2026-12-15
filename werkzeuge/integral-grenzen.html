@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Das bestimmte Integral: Unter- und Obergrenze</title>
+<link rel="stylesheet" href="../vendor/fonts/inter.css">
+<style>
+:root{
+  --bg:#f3f5fa; --surface:#fff; --ink:#0f172a; --ink2:#334155; --muted:#64748b; --line:#e5e9f2; --soft:#f8fafc;
+  --primary:#2563eb; --primary-50:#eff6ff; --primary-200:#bfdbfe; --q:#e8710f;
+  --r-lg:22px; --r-md:14px; --r-sm:10px;
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 10px 30px -12px rgba(15,23,42,.12);
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;-webkit-font-smoothing:antialiased}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1500px;margin:0 auto;padding:12px}
+h1{margin:0;font-size:1.1rem;font-weight:650;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:.86rem;margin:2px 0 10px}
+.grid{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media (min-width:980px){.grid{grid-template-columns:minmax(0,1fr) 380px}}
+.card{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--shadow);border:1px solid rgba(15,23,42,.04);min-width:0;padding:14px 16px}
+canvas{width:100%;height:auto;display:block;touch-action:none;border-radius:var(--r-md);background:#fff}
+label{display:block;font-size:.85rem;font-weight:600;color:var(--ink2);margin:14px 0 6px}
+select{border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;background:var(--soft);width:100%}
+input[type=range]{width:100%;accent-color:var(--q)}
+.val{font-variant-numeric:tabular-nums;color:var(--q);font-weight:700;text-transform:none;letter-spacing:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{border:1px solid var(--line);background:var(--soft);border-radius:var(--r-sm);padding:9px 12px;font-weight:600;display:inline-flex;gap:6px;align-items:center;justify-content:center}
+button:hover{background:#eef2f9}
+button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.row button{flex:1}
+.formel{font-size:1.3rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 4px;background:var(--primary-50);border:1px solid var(--primary-200);border-radius:var(--r-md);padding:12px 14px}
+.int{display:inline-flex;flex-direction:column;align-items:center;line-height:1;margin-right:2px}
+.int .o,.int .u{font-size:.8rem;color:var(--q);font-weight:700;font-variant-numeric:tabular-nums}
+.int .s{font-size:2.4rem;font-weight:300;line-height:1.05}
+.res{font-weight:700;color:var(--primary);font-variant-numeric:tabular-nums}
+.teil{display:flex;justify-content:space-between;gap:8px;font-size:.92rem;padding:4px 0;font-variant-numeric:tabular-nums}
+.teil i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.hinweis{background:var(--soft);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px;font-size:.88rem;margin-top:14px;color:var(--ink2)}
+.klein{color:var(--muted);font-size:.8rem;margin-top:8px}
+fieldset{border:0;padding:0;margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Das bestimmte Integral: Untergrenze a und Obergrenze b</h1>
+  <p class="sub">Verschiebe die Grenzen (Regler oder die roten Linien im Bild) und beobachte den orientierten Flächeninhalt.</p>
+
+  <div class="grid">
+    <div class="card">
+      <canvas id="cv" width="900" height="560" aria-label="Graph mit Integrationsgrenzen"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="formel" aria-live="polite">
+        <span class="int"><span class="o" id="fo">2,0</span><span class="s">∫</span><span class="u" id="fu">−1,0</span></span>
+        <span id="fname">f(x)</span><span>dx</span><span>=</span><span class="res" id="fres">1,50</span>
+      </div>
+
+      <label for="fsel">Funktion f</label>
+      <select id="fsel"></select>
+
+      <label for="a">Untergrenze a: <span class="val" id="av"></span></label>
+      <input type="range" id="a" min="-4" max="6" step="0.1">
+
+      <label for="b">Obergrenze b: <span class="val" id="bv"></span></label>
+      <input type="range" id="b" min="-4" max="6" step="0.1">
+
+      <div style="margin-top:12px">
+        <div class="teil"><span><i style="background:#16a34a"></i>Fläche oberhalb der x-Achse (+)</span><span id="tp">0,00</span></div>
+        <div class="teil"><span><i style="background:#dc2626"></i>Fläche unterhalb der x-Achse (−)</span><span id="tn">0,00</span></div>
+        <div class="teil" style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><b>Integral (orientiert)</b><b id="ti">0,00</b></div>
+        <div class="teil"><span>Gesamte Fläche (ohne Vorzeichen)</span><b id="tg">0,00</b></div>
+      </div>
+
+      <div class="row">
+        <button id="bFlaeche" class="on">Fläche</button>
+        <button id="bRechteck">Rechtecke</button>
+      </div>
+      <fieldset id="nbox" hidden>
+        <label for="n">Anzahl der Rechtecke n: <span class="val" id="nv"></span></label>
+        <input type="range" id="n" min="1" max="200" step="1" value="6">
+        <div class="teil"><span>Summe der Rechtecke</span><span id="rs">0,00</span></div>
+        <div class="teil"><span>Abweichung zum Integral</span><span id="rd">0,00</span></div>
+      </fieldset>
+
+      <div class="hinweis" id="hinweis"></div>
+      <p class="klein">Rechtecke: Funktionswert in der Mitte jedes Teilintervalls.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+// Funktionen: f, Beschriftung, Anzeigebereich, Startgrenzen
+const FUNKTIONEN = [
+  { name:"f(x) = x",                f:x=>x,                    ymin:-4, ymax:6, a:-1,  b:2,   tipp:"Das Integral von −1 bis 2 ist 1,5." },
+  { name:"f(x) = (x − 2)² − 4",     f:x=>(x-2)*(x-2)-4,        ymin:-6, ymax:8, a:0,   b:4,   tipp:"Die Fläche liegt unterhalb der x-Achse, das Integral ist negativ (≈ −10,67)." },
+  { name:"f(x) = −x² + 3",          f:x=>-x*x+3,               ymin:-5, ymax:5, a:-1.7,b:1.7, tipp:"Die Nullstellen sind ±√3 ≈ ±1,73. Wähle die Grenzen darum." },
+  { name:"f(x) = eˣ − 0,5",         f:x=>Math.exp(x)-0.5,      ymin:-2, ymax:8, a:-3,  b:1,   tipp:"Die Nullstelle ist ln 0,5 ≈ −0,69. Links davon ist die Fläche negativ." },
+  { name:"f(x) = 0,25x³ − x",       f:x=>0.25*x*x*x-x,         ymin:-5, ymax:5, a:-2,  b:2,   tipp:"Plus und Minus heben sich auf: Das Integral von −2 bis 2 ist genau 0, obwohl Flächen da sind." },
+];
+
+const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+const W = cv.width, H = cv.height, M = { l:46, r:20, t:20, b:34 };
+const XMIN = -4, XMAX = 6;
+let cur = FUNKTIONEN[0], a = cur.a, b = cur.b, modus = "flaeche", n = 6, drag = null;
+
+const $ = id => document.getElementById(id);
+const fmt = (v, d=2) => (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toLocaleString("de-DE", { minimumFractionDigits:d, maximumFractionDigits:d }).replace("-", "−");
+const px = x => M.l + (x - XMIN) / (XMAX - XMIN) * (W - M.l - M.r);
+const py = y => M.t + (cur.ymax - y) / (cur.ymax - cur.ymin) * (H - M.t - M.b);
+const xp = p => XMIN + (p - M.l) / (W - M.l - M.r) * (XMAX - XMIN);
+
+function integrale(f, a, b) {                      // Plus-, Minus- und Gesamtanteil
+  const N = 4000, h = (b - a) / N; let p = 0, q = 0;
+  for (let i = 0; i < N; i++) { const v = f(a + (i + .5) * h) * h; if (v > 0) p += v; else q += v; }
+  return { p, q, s: p + q };
+}
+function rechtecke(f, a, b, n) {
+  const h = (b - a) / n; let s = 0;
+  for (let i = 0; i < n; i++) s += f(a + (i + .5) * h) * h;
+  return s;
+}
+
+function zeichne() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+  const f = cur.f;
+
+  // Gitter
+  ctx.lineWidth = 1; ctx.strokeStyle = "#eef1f6"; ctx.fillStyle = "#64748b"; ctx.font = "15px Inter, sans-serif";
+  for (let x = Math.ceil(XMIN); x <= XMAX; x++) { ctx.beginPath(); ctx.moveTo(px(x), py(cur.ymax)); ctx.lineTo(px(x), py(cur.ymin)); ctx.stroke(); }
+  for (let y = Math.ceil(cur.ymin); y <= cur.ymax; y++) { ctx.beginPath(); ctx.moveTo(px(XMIN), py(y)); ctx.lineTo(px(XMAX), py(y)); ctx.stroke(); }
+
+  // Fläche bzw. Rechtecke (nur im Anzeigebereich)
+  ctx.save(); ctx.beginPath(); ctx.rect(M.l, M.t, W - M.l - M.r, H - M.t - M.b); ctx.clip();
+  const clampY = v => Math.max(cur.ymin - 1, Math.min(cur.ymax + 1, v));
+  if (modus === "flaeche") {
+    const S = 600, h = (b - a) / S;
+    for (let i = 0; i < S; i++) {
+      const x0 = a + i * h, x1 = x0 + h, ym = f((x0 + x1) / 2);
+      ctx.fillStyle = ym >= 0 ? "rgba(22,163,74,.35)" : "rgba(220,38,38,.35)";
+      ctx.beginPath(); ctx.moveTo(px(x0), py(0)); ctx.lineTo(px(x0), py(clampY(f(x0))));
+      ctx.lineTo(px(x1), py(clampY(f(x1)))); ctx.lineTo(px(x1), py(0)); ctx.closePath(); ctx.fill();
+    }
+  } else {
+    const h = (b - a) / n;
+    for (let i = 0; i < n; i++) {
+      const x0 = a + i * h, v = f(x0 + h / 2);
+      ctx.fillStyle = v >= 0 ? "rgba(22,163,74,.35)" : "rgba(220,38,38,.35)";
+      ctx.strokeStyle = v >= 0 ? "#16a34a" : "#dc2626"; ctx.lineWidth = n > 60 ? .5 : 1.4;
+      ctx.beginPath(); ctx.rect(px(x0), py(Math.max(v, 0)), px(x0 + h) - px(x0), Math.abs(py(v) - py(0)));
+      ctx.fill(); ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // Achsen
+  ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.6; ctx.fillStyle = "#0f172a";
+  ctx.beginPath(); ctx.moveTo(px(XMIN), py(0)); ctx.lineTo(px(XMAX), py(0)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(px(0), py(cur.ymin)); ctx.lineTo(px(0), py(cur.ymax)); ctx.stroke();
+  ctx.font = "15px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#64748b";
+  for (let x = Math.ceil(XMIN); x <= XMAX; x++) if (x !== 0) ctx.fillText(String(x).replace("-", "−"), px(x), py(0) + 18);
+  ctx.textAlign = "right";
+  for (let y = Math.ceil(cur.ymin); y <= cur.ymax; y++) if (y !== 0 && y % 2 === 0) ctx.fillText(String(y).replace("-", "−"), px(0) - 6, py(y) + 5);
+  ctx.fillStyle = "#0f172a"; ctx.textAlign = "left"; ctx.fillText("x", px(XMAX) - 12, py(0) - 8); ctx.fillText("y", px(0) + 8, M.t + 12);
+
+  // Graph
+  ctx.save(); ctx.beginPath(); ctx.rect(M.l, M.t, W - M.l - M.r, H - M.t - M.b); ctx.clip();
+  ctx.strokeStyle = "#b03a2e"; ctx.lineWidth = 3; ctx.beginPath();
+  for (let i = 0; i <= 600; i++) { const x = XMIN + i / 600 * (XMAX - XMIN); i ? ctx.lineTo(px(x), py(f(x))) : ctx.moveTo(px(x), py(f(x))); }
+  ctx.stroke(); ctx.restore();
+
+  // Grenzen
+  for (const [x, name, txt] of [[a, "a", "Untergrenze"], [b, "b", "Obergrenze"]]) {
+    ctx.strokeStyle = "#e8710f"; ctx.lineWidth = 2.4; ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.moveTo(px(x), py(cur.ymax)); ctx.lineTo(px(x), py(cur.ymin)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#e8710f"; ctx.beginPath(); ctx.arc(px(x), py(0), 10, 0, 7); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "bold 14px Inter, sans-serif"; ctx.textAlign = "center"; ctx.fillText(name, px(x), py(0) + 5);
+    ctx.fillStyle = "#e8710f"; ctx.font = "bold 14px Inter, sans-serif"; ctx.fillText(txt + " " + name + " = " + fmt(x, 1), px(x), M.t + 14);
+  }
+}
+
+function aktualisiere() {
+  const r = integrale(cur.f, a, b);
+  $("fo").textContent = fmt(b, 1); $("fu").textContent = fmt(a, 1);
+  $("fname").textContent = cur.name.replace("f(x) = ", "(") + ")";
+  if (cur.name === "f(x) = x") $("fname").textContent = "x";
+  $("fres").textContent = fmt(r.s);
+  $("av").textContent = fmt(a, 1); $("bv").textContent = fmt(b, 1);
+  $("a").value = a; $("b").value = b; $("nv").textContent = n;
+  $("tp").textContent = "+" + fmt(r.p); $("tn").textContent = fmt(r.q); $("ti").textContent = fmt(r.s); $("tg").textContent = fmt(r.p - r.q);
+  const rs = rechtecke(cur.f, a, b, n);
+  $("rs").textContent = fmt(rs); $("rd").textContent = fmt(Math.abs(rs - r.s));
+  $("hinweis").textContent = cur.tipp;
+  zeichne();
+}
+
+// Bedienung
+FUNKTIONEN.forEach((fn, i) => { const o = document.createElement("option"); o.value = i; o.textContent = fn.name; $("fsel").appendChild(o); });
+$("fsel").onchange = e => { cur = FUNKTIONEN[+e.target.value]; a = cur.a; b = cur.b; aktualisiere(); };
+$("a").oninput = e => { a = Math.min(+e.target.value, b - 0.1); aktualisiere(); };
+$("b").oninput = e => { b = Math.max(+e.target.value, a + 0.1); aktualisiere(); };
+$("n").oninput = e => { n = +e.target.value; aktualisiere(); };
+$("bFlaeche").onclick = () => { modus = "flaeche"; $("bFlaeche").classList.add("on"); $("bRechteck").classList.remove("on"); $("nbox").hidden = true; aktualisiere(); };
+$("bRechteck").onclick = () => { modus = "rechteck"; $("bRechteck").classList.add("on"); $("bFlaeche").classList.remove("on"); $("nbox").hidden = false; aktualisiere(); };
+
+function mausX(e) { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * W; }
+cv.addEventListener("pointerdown", e => {
+  const p = mausX(e);
+  drag = Math.abs(p - px(a)) <= Math.abs(p - px(b)) ? "a" : "b";
+  cv.setPointerCapture(e.pointerId); bewege(e);
+});
+cv.addEventListener("pointermove", e => { if (drag) bewege(e); });
+cv.addEventListener("pointerup", () => { drag = null; });
+function bewege(e) {
+  const x = Math.round(Math.max(XMIN, Math.min(XMAX, xp(mausX(e)))) * 10) / 10;
+  if (drag === "a") a = Math.min(x, b - 0.1); else b = Math.max(x, a + 0.1);
+  aktualisiere();
+}
+aktualisiere();
+</script>
+</body>
+</html>
