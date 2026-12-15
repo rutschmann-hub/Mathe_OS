@@ -97,7 +97,7 @@ input[type=range]{width:100%;accent-color:var(--q)}
 const $ = id => document.getElementById(id);
 const fmt = (v, d = 1) => (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d }).replace("-", "−");
 let B0 = 40; const BMAX = 100, TMAX = 12, DT = 0.05, SEK_PRO_MIN = 1.5;   // 1 min Modellzeit = 1,5 s
-let rate = 0, t = 0, B = B0, integral = 0, zu = 0, ab = 0, laeuft = false, last = 0, phase = 0;
+let wellen = 0, rate = 0, t = 0, B = B0, integral = 0, zu = 0, ab = 0, laeuft = false, last = 0, phase = 0;
 const FUNKTIONEN = [
   { name: "von Hand (Hahn drehen)", f: null },
   { name: "r(t) = 3  (konstant)", f: t => 3 },
@@ -132,7 +132,7 @@ function zeichneTank(ms) {
   // Wasser im Tank
   tx.fillStyle = "rgba(37,99,235,.35)"; tx.fillRect(TANK.x, wy, TANK.w, TANK.y + TANK.h - wy);
   tx.strokeStyle = "rgba(37,99,235,.9)"; tx.lineWidth = 2.5; tx.beginPath();
-  for (let i = 0; i <= 50; i++) { const x = TANK.x + i / 50 * TANK.w, y = wy + Math.sin(i * .45 + ms / 350) * (1 + 2.5 * st); i ? tx.lineTo(x, y) : tx.moveTo(x, y); }
+  for (let i = 0; i <= 50; i++) { const x = TANK.x + i / 50 * TANK.w, y = wy + Math.sin(i * .45 + wellen) * (r === 0 ? 0 : 1 + 2.5 * st); i ? tx.lineTo(x, y) : tx.moveTo(x, y); }
   tx.stroke();
   // Behälter
   tx.strokeStyle = "#334155"; tx.lineWidth = 5; tx.lineJoin = "round"; tx.beginPath();
@@ -270,7 +270,7 @@ function schritt(dtReal) {
 }
 function frame(ms) {
   const dt = Math.min(0.1, (ms - last) / 1000); last = ms;
-  if (laeuft) phase += dt * 60 * Math.abs(rate) / 4;   // Pfeile bewegen sich nur, solange die Zeit läuft
+  if (laeuft) { phase += dt * 60 * Math.abs(rate) / 4; if (rate !== 0) wellen += dt * 3; }   // Pfeile bewegen sich nur, solange die Zeit läuft
   if (fn && !laeuft) setRate(fn(t));
   if (laeuft) schritt(dt);
   zeichneTank(ms); zeichneGraf(); anzeige(); requestAnimationFrame(frame);
