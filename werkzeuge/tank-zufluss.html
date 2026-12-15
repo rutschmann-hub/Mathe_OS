@@ -80,7 +80,7 @@ mjx-container{font-size:105%!important}
 
     <div class="card">
       <div id="warm" style="position:absolute;left:-9999px;top:0" aria-hidden="true">\(B(t)=0123456789{,}\,\mathrm{l\,min}+-=I(t)\)</div>
-      <div class="cw"><canvas id="graf" width="900" height="940" aria-label="Graph der Rate und des Bestands"></canvas>
+      <div class="cw"><canvas id="graf" width="800" height="990" aria-label="Graph der Rate und des Bestands"></canvas>
         <div class="gt" id="gt1">Rate \(r(t)\) in l/min</div>
         <div class="gt" id="gt2">Integralfunktion \(I(t)=\int_0^t r(s)\,\mathrm{d}s\) in l</div>
         <div class="gt" id="gt3">Wassermenge \(B(t)=B(0)+I(t)\) in l</div></div>
@@ -186,7 +186,7 @@ function zeichneTank(ms) {
 // ---------- Graphen ----------
 const gc = $("graf"), gx = gc.getContext("2d");
 const GW = gc.width, GH = gc.height, L = 66, R = 22;
-const P1 = { t: 66, b: 270, lo: -10, hi: 10 }, P2 = { t: 380, b: 580, lo: 0, hi: BMAX }, P3 = { t: 690, b: 850, lo: 0, hi: BMAX };
+const P1 = { t: 70, b: 330, lo: -10, hi: 10 }, P2 = { t: 405, b: 645, lo: 0, hi: BMAX }, P3 = { t: 720, b: 935, lo: 0, hi: BMAX };
 const px = tt => L + tt / TMAX * (GW - L - R);
 const py = (P, v) => P.b - (v - P.lo) / (P.hi - P.lo) * (P.b - P.t);
 
