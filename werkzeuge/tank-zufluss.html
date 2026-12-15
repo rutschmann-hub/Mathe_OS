@@ -265,7 +265,7 @@ function schritt(dtReal) {
 }
 function frame(ms) {
   const dt = Math.min(0.1, (ms - last) / 1000); last = ms;
-  phase += dt * 60 * Math.abs(rate) / 4;
+  if (laeuft) phase += dt * 60 * Math.abs(rate) / 4;   // Pfeile bewegen sich nur, solange die Zeit läuft
   if (fn && !laeuft) setRate(fn(t));
   if (laeuft) schritt(dt);
   zeichneTank(ms); zeichneGraf(); anzeige(); requestAnimationFrame(frame);
@@ -286,7 +286,8 @@ let dreht = false;
 function drehe(e) {
   const rc = tc.getBoundingClientRect(), x = (e.clientX - rc.left) / rc.width * TW, y = (e.clientY - rc.top) / rc.height * TH;
   let a = Math.atan2(DIAL.y - y, x - DIAL.x); if (a < 0) a = x < DIAL.x ? Math.PI : 0;
-  setRate(Math.round(((1 - a / Math.PI) * 20 - 10) * 2) / 2);
+  const r = Math.round(((1 - a / Math.PI) * 20 - 10) * 2) / 2;
+  setRate(Math.abs(r) <= 1 ? 0 : r);                  // oben am Knopf rastet „zu“ ein
 }
 tc.addEventListener("pointerdown", e => {
   const rc = tc.getBoundingClientRect(), x = (e.clientX - rc.left) / rc.width * TW, y = (e.clientY - rc.top) / rc.height * TH;
