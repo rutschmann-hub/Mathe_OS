@@ -33,21 +33,28 @@ input[type=range]{width:100%;accent-color:var(--q)}
 .btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
 .btn.pri:hover{background:#1d4ed8}
 .vals{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-variant-numeric:tabular-nums;margin-top:12px}
-.vals .k{color:var(--muted)} .vals b{text-align:right}
+.vals .k{color:var(--muted)} .vals b{text-align:right;white-space:nowrap}
 .big{background:var(--primary-50);border:1px solid var(--primary-200);border-radius:var(--r-md);padding:10px 14px;margin-top:12px;font-variant-numeric:tabular-nums}
 .big .f{color:var(--ink2);font-size:.92rem}
-.big .m{font-size:1.5rem;font-weight:700;color:var(--primary)}
+.big .m{font-size:1.25rem;color:var(--primary);line-height:1.4}
 .msg{min-height:1.3em;margin-top:8px;font-size:.88rem;font-weight:600;color:var(--neg)}
 .hinweis{background:var(--soft);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px;font-size:.88rem;color:var(--ink2);margin-top:12px}
 .presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin-top:10px}.presets .btn{padding:8px 4px;font-size:.85rem;flex:none}.btn.zu{background:#effdf4;border-color:#bbf7d0}.btn.ab{background:#fef2f2;border-color:#fecaca}.kopf{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.kopf .m{font-size:1.35rem;font-weight:700;color:var(--primary)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.82rem;color:var(--ink2);margin-top:8px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.cw{position:relative}
+.gt{position:absolute;pointer-events:none;font-size:.95rem;font-weight:650;color:var(--ink);line-height:1.3;max-width:92%}
+mjx-container{font-size:105%!important}
+.big mjx-container[jax="CHTML"]{color:inherit}
+.m mjx-container{font-size:100%!important}
 </style>
+<script>window.MathJax = { tex: { inlineMath: [['\\(', '\\)']] }, chtml: { fontURL: '../vendor/mathjax/output/chtml/fonts/woff-v2', mtextInheritFont: true }, options: { enableMenu: false }, startup: { typeset: false } };</script>
+<script async src="../vendor/mathjax/tex-chtml.js"></script>
 </head>
 <body>
 <div class="wrap">
   <h1>Tank mit Zu- und Abfluss: der Bestand aus der Rate</h1>
-  <p class="sub">Drehe den Hahn und starte die Zeit. Die Fläche unter dem Graphen der Rate ist die Änderung der Wassermenge.</p>
+  <p class="sub">Drehe den Hahn und starte die Zeit. Die Fläche unter dem Graphen der Rate \(r(t)\) ist die Änderung der Wassermenge.</p>
 
   <div class="grid">
     <div class="card">
@@ -62,7 +69,7 @@ input[type=range]{width:100%;accent-color:var(--q)}
         <button class="btn zu" data-r="8">Zufluss stark</button>
       </div>
       <input type="range" id="hahn" min="-10" max="10" step="0.5" value="0" aria-label="Hahn" style="margin-top:12px">
-      <div style="margin-top:12px"><div class="lbl">Anfangsbestand B(0): <b id="b0v" style="color:var(--q);text-transform:none;letter-spacing:0"></b></div>
+      <div style="margin-top:12px"><div class="lbl">Anfangsbestand \(B(0)\): <b id="b0v" style="color:var(--q);text-transform:none;letter-spacing:0"></b></div>
         <input type="range" id="b0" min="0" max="100" step="5" value="40" aria-label="Anfangsbestand"></div>
       <div class="row" style="margin-top:10px">
         <button class="btn pri" id="play">▶ Start</button>
@@ -72,19 +79,23 @@ input[type=range]{width:100%;accent-color:var(--q)}
     </div>
 
     <div class="card">
-      <canvas id="graf" width="900" height="900" aria-label="Graph der Rate und des Bestands"></canvas>
+      <div id="warm" style="position:absolute;left:-9999px;top:0" aria-hidden="true">\(B(t)=0123456789{,}\,\mathrm{l\,min}+-=I(t)\)</div>
+      <div class="cw"><canvas id="graf" width="900" height="940" aria-label="Graph der Rate und des Bestands"></canvas>
+        <div class="gt" id="gt1">Rate \(r(t)\) in l/min</div>
+        <div class="gt" id="gt2">Integralfunktion \(I(t)=\int_0^t r(s)\,\mathrm{d}s\) in l</div>
+        <div class="gt" id="gt3">Wassermenge \(B(t)=B(0)+I(t)\) in l</div></div>
       <div class="legend">
         <span><i style="background:var(--pos)"></i>Zufluss (Fläche oberhalb, +)</span>
         <span><i style="background:var(--neg)"></i>Abfluss (Fläche unterhalb, −)</span>
         <span><i style="background:var(--primary)"></i>Wassermenge im Tank</span>
       </div>
       <div class="big">
-        <div class="f">B(t) = B(0) + ∫<sub>0</sub><sup>t</sup> r(s) ds</div>
+        <div class="f">\(B(t)=B(0)+\int_0^t r(s)\,\mathrm{d}s\)</div>
         <div class="kopf"><span class="m" id="formel"></span><span id="zeit" style="color:var(--muted)"></span></div>
         <div class="vals" style="margin-top:8px;font-size:.92rem">
           <span class="k">Teilfläche oberhalb (Zufluss)</span><b style="color:var(--pos)" id="vzu"></b>
           <span class="k">Teilfläche unterhalb (Abfluss)</span><b style="color:var(--neg)" id="vab"></b>
-          <span class="k"><b style="color:var(--ink)">Integral = Bilanz</b> (beide verrechnet)</span><b id="vil"></b>
+          <span class="k"><b style="color:var(--ink)">Integral \(I(t)\) = Bilanz</b> (beide verrechnet)</span><b id="vil"></b>
           <span class="k">Gesamtmenge geflossen (Beträge addiert)</span><b id="vgs"></b>
         </div>
       </div>
@@ -175,7 +186,7 @@ function zeichneTank(ms) {
 // ---------- Graphen ----------
 const gc = $("graf"), gx = gc.getContext("2d");
 const GW = gc.width, GH = gc.height, L = 66, R = 22;
-const P1 = { t: 40, b: 270, lo: -10, hi: 10 }, P2 = { t: 345, b: 575, lo: 0, hi: BMAX }, P3 = { t: 650, b: 840, lo: 0, hi: BMAX };
+const P1 = { t: 66, b: 270, lo: -10, hi: 10 }, P2 = { t: 380, b: 580, lo: 0, hi: BMAX }, P3 = { t: 690, b: 850, lo: 0, hi: BMAX };
 const px = tt => L + tt / TMAX * (GW - L - R);
 const py = (P, v) => P.b - (v - P.lo) / (P.hi - P.lo) * (P.b - P.t);
 
@@ -183,7 +194,7 @@ function achsen(P, ticks, titel) {
   gx.strokeStyle = "#eef1f6"; gx.lineWidth = 1; gx.fillStyle = "#64748b"; gx.font = "14px Inter, sans-serif"; gx.textAlign = "right";
   for (const v of ticks) { gx.beginPath(); gx.moveTo(L, py(P, v)); gx.lineTo(GW - R, py(P, v)); gx.stroke(); gx.fillText(fmt(v, 0), L - 10, py(P, v) + 5); }
   for (let m = 0; m <= TMAX; m += 2) { gx.beginPath(); gx.moveTo(px(m), P.t); gx.lineTo(px(m), P.b); gx.stroke(); }
-  gx.fillStyle = "#0f172a"; gx.font = "700 16px Inter, sans-serif"; gx.textAlign = "left"; gx.fillText(titel, L, P.t - 14);
+  
 }
 
 function zeichneGraf() {
@@ -245,10 +256,19 @@ function zeichneGraf() {
   gx.fillStyle = "#2563eb"; gx.beginPath(); gx.arc(px(t), py(P3, B), 7, 0, 7); gx.fill();
 }
 
+const nf = v => fmt(v).replace(",", "{,}").replace("−", "-");
+function setTex(el, tex) {
+  if (el._tex === tex || !window.MathJax || !MathJax.tex2chtml) return;
+  el._tex = tex; el.replaceChildren(MathJax.tex2chtml(tex));
+}
+function platziereTitel() {
+  [[P1, "gt1"], [P2, "gt2"], [P3, "gt3"]].forEach(([P, id]) => { const e = $(id); e.style.left = (L / GW * 100) + "%"; e.style.top = ((P.t - 54) / GH * 100) + "%"; });
+}
+platziereTitel();
 function anzeige() {
-  $("formel").textContent = fmt(B) + " l = " + fmt(B0, 0) + " l " + (integral < 0 ? "−" : "+") + " " + fmt(Math.abs(integral)) + " l";
+  setTex($("formel"), "B(t)=B(0)+I(t)=" + fmt(B0, 0) + "\\,\\mathrm{l}" + (integral < 0 ? "-" : "+") + nf(Math.abs(integral)) + "\\,\\mathrm{l}=" + nf(B) + "\\,\\mathrm{l}");
   $("vgs").textContent = fmt(zu - ab) + " l"; $("vzu").textContent = "+" + fmt(zu) + " l"; $("vab").textContent = fmt(ab) + " l"; $("vil").textContent = (integral > 0 ? "+" : "") + fmt(integral) + " l"; $("b0v").textContent = fmt(B0, 0) + " l";
-  $("zeit").textContent = "t = " + fmt(t) + " min";
+  setTex($("zeit"), "t=" + nf(t) + "\\,\\mathrm{min}");
   $("play").textContent = laeuft ? "⏸ Pause" : "▶ Start";
   document.querySelectorAll(".presets .btn").forEach(b => b.style.outline = (+b.dataset.r === rate) ? "2px solid var(--primary)" : "");
 }
@@ -301,6 +321,7 @@ tc.addEventListener("pointerdown", e => {
 tc.addEventListener("pointermove", e => { if (dreht) drehe(e); });
 tc.addEventListener("pointerup", () => { dreht = false; });
 requestAnimationFrame(ms => { last = ms; frame(ms); });
+const warte = setInterval(() => { if (window.MathJax && MathJax.startup && MathJax.startup.promise) { clearInterval(warte); MathJax.startup.promise.then(() => MathJax.typesetPromise()).then(() => { $("formel")._tex = null; $("zeit")._tex = null; }); } }, 50);
 </script>
 </body>
 </html>
