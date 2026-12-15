@@ -95,7 +95,7 @@ Object.assign(INHALTE, {
     ],
   },
 
-  // ===== Basisfach III.2 · Leistungsfach III.2 (Merkkasten und Einstieg; Übungen und Test folgen) =====
+  // ===== Basisfach III.2 · Leistungsfach III.2 =====
   'Das Integral als orientierter Flächeninhalt': {
     video: null,
     werkzeug: { titel: 'Ausprobieren: Untergrenze und Obergrenze', url: 'werkzeuge/integral-grenzen.html', text: 'Verschiebe die Untergrenze \\(a\\) und die Obergrenze \\(b\\) und beobachte, wie sich das Integral verändert. Flächen oberhalb der Achse zählen plus, unterhalb minus.' },
@@ -118,8 +118,61 @@ Object.assign(INHALTE, {
       ],
     },
     fehler: String.raw`<b>Typische Fehler:</b> Das Integral für einen Flächeninhalt halten und Plus und Minus addieren, statt zu <b>verrechnen</b>. Außerdem: Ein Integral mit dem Wert 0 heißt nicht, dass keine Fläche da ist.`,
-    uebungen: [],
-    test: [],
+    uebungen: [
+      { niveau: 1, aufgabe: String.raw`Berechne \(\int_{0}^{4} 2\,dx\) als Fläche eines Rechtecks.`,
+        loesung: String.raw`Rechteck mit Breite \(4\) und Höhe \(2\): \(4\cdot 2 = 8\). Also \(\int_{0}^{4} 2\,dx = 8\).` },
+      { niveau: 1, aufgabe: String.raw`Berechne \(\int_{1}^{5} (-3)\,dx\). Welches Vorzeichen hat das Ergebnis und warum?`,
+        loesung: String.raw`Rechteck mit Breite \(4\) und Höhe \(3\) unterhalb der Achse: Fläche \(12\), zählt negativ. \(\int_{1}^{5} (-3)\,dx = -12\).` },
+      { niveau: 1, aufgabe: String.raw`Berechne \(\int_{0}^{6} x\,dx\) mit Hilfe eines Dreiecks.`,
+        loesung: String.raw`Dreieck mit Breite \(6\) und Höhe \(6\): \(\frac12\cdot 6\cdot 6 = 18\). Also \(\int_{0}^{6} x\,dx = 18\).` },
+      { niveau: 2, aufgabe: String.raw`Berechne \(\int_{-2}^{3} x\,dx\) mit Hilfe der Flächen.`,
+        loesung: String.raw`Von \(-2\) bis \(0\): Dreieck unterhalb, \(\frac12\cdot 2\cdot 2 = 2\), zählt \(-2\).<br>
+          Von \(0\) bis \(3\): Dreieck oberhalb, \(\frac12\cdot 3\cdot 3 = 4{,}5\), zählt \(+4{,}5\).<br>
+          \(\int_{-2}^{3} x\,dx = 4{,}5 - 2 = 2{,}5\).` },
+      { niveau: 2, aufgabe: String.raw`Berechne \(\int_{0}^{6} (x-2)\,dx\). Skizziere zuerst den Graphen und markiere, wo er die \(x\)-Achse schneidet.`,
+        loesung: String.raw`Nullstelle bei \(x = 2\).<br>
+          Von \(0\) bis \(2\): Dreieck unterhalb, \(\frac12\cdot 2\cdot 2 = 2\), zählt \(-2\).<br>
+          Von \(2\) bis \(6\): Dreieck oberhalb, \(\frac12\cdot 4\cdot 4 = 8\), zählt \(+8\).<br>
+          \(\int_{0}^{6} (x-2)\,dx = 8 - 2 = 6\).` },
+      { niveau: 2, aufgabe: String.raw`Ein Becken enthält \(10\) l. Die Rate ist \(r(t) = 4 - t\) (l/min) für \(0 \le t \le 6\). Berechne \(\int_{0}^{6} r(t)\,dt\), den Bestand nach 6 Minuten, und gib an, wann der Bestand am größten ist.`,
+        loesung: String.raw`Nullstelle der Rate bei \(t = 4\).<br>
+          Von \(0\) bis \(4\): Dreieck oberhalb, \(\frac12\cdot 4\cdot 4 = 8\), zählt \(+8\).<br>
+          Von \(4\) bis \(6\): Dreieck unterhalb, \(\frac12\cdot 2\cdot 2 = 2\), zählt \(-2\).<br>
+          \(\int_{0}^{6} r(t)\,dt = 6\), Bestand nach 6 min: \(10 + 6 = 16\) l.<br>
+          Der Bestand ist bei \(t = 4\) am größten (\(18\) l), danach nimmt er ab.` },
+      { niveau: 3, aufgabe: String.raw`Begründe mit einer Skizze, dass \(\int_{-3}^{3} x\,dx = 0\) ist. Wie groß ist dagegen der gesamte Flächeninhalt zwischen Graph und \(x\)-Achse, wenn man die Fläche unterhalb nicht negativ zählt?`,
+        loesung: String.raw`Die beiden Dreiecke sind gleich groß: Breite \(3\), Höhe \(3\), Fläche je \(\frac12\cdot 3\cdot 3 = 4{,}5\). Das eine zählt \(+4{,}5\), das andere \(-4{,}5\): Das Integral ist \(0\).<br>
+          Der gesamte Flächeninhalt (ohne Vorzeichen) ist \(4{,}5 + 4{,}5 = 9\).` },
+      { niveau: 3, aufgabe: String.raw`Der Graph von \(f(x) = \sqrt{9 - x^2}\) ist ein Halbkreis um den Ursprung mit Radius \(3\). Bestimme \(\int_{-3}^{3} f(x)\,dx\) und \(\int_{-3}^{3} (-f(x))\,dx\).`,
+        loesung: String.raw`Halbkreis oberhalb der Achse: \(\frac12\cdot\pi\cdot 3^2 = \frac{9\pi}{2} \approx 14{,}14\).<br>
+          \(\int_{-3}^{3} f(x)\,dx = \frac{9\pi}{2} \approx 14{,}14\).<br>
+          Der Graph von \(-f\) ist der an der \(x\)-Achse gespiegelte Halbkreis: \(\int_{-3}^{3} (-f(x))\,dx = -\frac{9\pi}{2} \approx -14{,}14\).` },
+      { niveau: 3, aufgabe: String.raw`Ein Tank enthält \(50\) l. Die Rate ist \(r(t) = 2t - 6\) (l/min) für \(0 \le t \le 6\). Berechne \(\int_{0}^{6} r(t)\,dt\). Der Bestand ist nach 6 Minuten wieder \(50\) l. Wann war er am kleinsten und wie groß war er dann?`,
+        loesung: String.raw`Nullstelle der Rate bei \(t = 3\).<br>
+          Von \(0\) bis \(3\): Dreieck unterhalb, \(\frac12\cdot 3\cdot 6 = 9\), zählt \(-9\). Von \(3\) bis \(6\): Dreieck oberhalb, ebenfalls \(9\), zählt \(+9\).<br>
+          \(\int_{0}^{6} r(t)\,dt = 0\), der Bestand ist nach 6 min wieder \(50\) l.<br>
+          Am kleinsten ist er bei \(t = 3\): \(50 - 9 = 41\) l.` },
+      { niveau: 3, aufgabe: String.raw`Von einer Funktion \(f\) ist bekannt: \(\int_{0}^{2} f(x)\,dx = 3\) und \(\int_{2}^{5} f(x)\,dx = -5\). Berechne \(\int_{0}^{5} f(x)\,dx\). Wie groß ist die gesamte Fläche (ohne Vorzeichen) zwischen Graph und \(x\)-Achse, wenn \(f\) nur bei \(x = 2\) die Achse schneidet?`,
+        loesung: String.raw`Die Teilstücke werden verrechnet: \(3 + (-5) = -2\).<br>
+          Gesamte Fläche ohne Vorzeichen: \(3 + 5 = 8\).` },
+    ],
+    test: [
+      { frage: String.raw`Was ist \(\int_{0}^{3} 2\,dx\)?`,
+        optionen: [String.raw`\(6\)`, String.raw`\(5\)`, String.raw`\(1{,}5\)`],
+        richtig: 0, erklaerung: String.raw`Rechteck mit Breite \(3\) und Höhe \(2\): Fläche \(6\).` },
+      { frage: String.raw`Der Graph von \(f\) liegt zwischen \(a\) und \(b\) ganz unterhalb der \(x\)-Achse. Was gilt für \(\int_a^b f(x)\,dx\)?`,
+        optionen: ['Das Integral ist negativ.', 'Das Integral ist positiv.', 'Das Integral ist null.'],
+        richtig: 0, erklaerung: 'Flächen unterhalb der Achse zählen negativ.' },
+      { frage: String.raw`Oberhalb der \(x\)-Achse liegt ein Flächenstück mit 5 Flächeneinheiten, unterhalb ebenfalls 5. Was ist das Integral?`,
+        optionen: [String.raw`\(10\)`, String.raw`\(0\)`, String.raw`\(-5\)`],
+        richtig: 1, erklaerung: String.raw`Plus und Minus werden verrechnet: \(5 - 5 = 0\). Fläche ist trotzdem vorhanden.` },
+      { frage: String.raw`Was für ein Objekt ist das bestimmte Integral \(\int_a^b f(x)\,dx\) mit festen Grenzen?`,
+        optionen: ['eine Zahl', 'eine Funktion', 'eine Gerade'],
+        richtig: 0, erklaerung: 'Die Grenzen sind fest, darum kommt genau eine Zahl heraus (orientierter Flächeninhalt).' },
+      { frage: String.raw`Die Rate eines Bestands hat zwischen \(t = 0\) und \(t = 4\) die Fläche \(3\) oberhalb und \(7\) unterhalb der \(t\)-Achse. Wie ändert sich der Bestand?`,
+        optionen: [String.raw`Er nimmt um \(4\) ab.`, String.raw`Er nimmt um \(10\) ab.`, String.raw`Er nimmt um \(4\) zu.`],
+        richtig: 0, erklaerung: String.raw`Verrechnen: \(3 - 7 = -4\). Der Bestand nimmt um \(4\) ab.` },
+    ],
   },
 
 });
