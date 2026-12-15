@@ -65,7 +65,13 @@ mjx-container{font-size:105%!important}
         <select id="fsel" aria-label="Rate als Funktion wählen"></select>
         <div class="lbl" style="margin-top:12px">Zeitachse bis <span style="text-transform:none;letter-spacing:0">(kleiner = Verlauf deutlicher)</span></div>
         <div class="presets" id="zspan" style="margin-top:0"><button class="btn" data-z="6">6 min</button><button class="btn" data-z="8">8 min</button><button class="btn" data-z="10">10 min</button><button class="btn on" data-z="12">12 min</button></div>
-        <label class="chk" id="dlab" style="display:none"><input type="checkbox" id="dchk"> Ableitung \(r'(t)\) zusätzlich zeigen</label></div>
+        <label class="chk" id="dlab" style="display:none"><input type="checkbox" id="dchk"> Ableitung \(r'(t)\) zusätzlich zeigen</label>
+        <label class="chk" id="mlab"><input type="checkbox" id="mchk"> Fläche zwischen \(a\) und \(b\) messen</label>
+        <div id="ratenUI" style="display:none;margin-top:10px">
+          <div class="hinweis" style="margin:0 0 8px">Ziehe die orangen Punkte im Graphen der Rate nach oben oder unten. Die Wassermenge soll zur gestrichelten grauen Zielkurve passen.</div>
+          <div class="presets"><button class="btn pri" id="rpruef">Prüfen</button><button class="btn" id="rloes">Lösung zeigen</button><button class="btn" id="rneu">Neue Aufgabe</button></div>
+          <div class="msg" id="rmsg" style="min-height:2.6em"></div>
+        </div></div>
       <div class="presets">
         <button class="btn ab" data-r="-8">Abfluss stark</button>
         <button class="btn ab" data-r="-3">Abfluss schwach</button>
@@ -104,6 +110,10 @@ mjx-container{font-size:105%!important}
           <span class="k"><b style="color:var(--ink)">Integral \(I(t)\) = Bilanz</b> (beide verrechnet)</span><b id="vil"></b>
           <span class="k">Gesamtmenge geflossen (Beträge addiert)</span><b id="vgs"></b>
         </div>
+        <div id="messbox" style="display:none;margin-top:10px;padding-top:8px;border-top:1px solid var(--primary-200)">
+          <div class="m" id="messf" style="font-size:1.15rem;color:#6d28d9"></div>
+          <div id="messt" style="color:var(--ink2);font-size:.88rem;margin-top:2px"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -117,6 +127,7 @@ let B0 = 40, TMAX = 12; const BMAX = 100, DT = 0.05, SEK_PRO_MIN = 1.5;   // 1 m
 let wellen = 0, rate = 0, t = 0, B = B0, integral = 0, zu = 0, ab = 0, laeuft = false, last = 0, phase = 0;
 const FUNKTIONEN = [
   { name: "von Hand (Hahn drehen)", f: null },
+  { name: "Rate raten (Aufgabe)", f: null, raten: true },
   { name: "r(t) = 3  (konstant)", f: t => 3, d: t => 0 },
   { name: "r(t) = 0,8·t − 4  (linear)", f: t => 0.8 * t - 4, d: t => 0.8 },
   { name: "r(t) = 0,25·t² − 3·t + 5  (Grad 2)", f: t => 0.25 * t * t - 3 * t + 5, d: t => 0.5 * t - 3 },
@@ -126,7 +137,17 @@ const FUNKTIONEN = [
   { name: "r(t) = 4 − (t − 6)² / 4  (Parabel)", f: t => 4 - (t - 6) * (t - 6) / 4, d: t => -(t - 6) / 2 },
   { name: "r(t) = 8·e^(−t/3) − 2  (e-Funktion)", f: t => 8 * Math.exp(-t / 3) - 2, d: t => -8 / 3 * Math.exp(-t / 3) },
 ];
-let fnD = null, zeigeD = false;                  // Ableitung der gewählten Funktion; Anzeige an/aus
+let fnD = null, zeigeD = false;
+let mess = false, ma = 2, mb = 6, zieh = null;        // Messfenster a, b
+let raten = false, pts = [], ziel = null, zeigeLoesung = false; const NP = 7;   // Rate raten: Stützpunkte, Zielfunktion
+const sf = x => { const k = TMAX / (NP - 1), i = Math.min(NP - 2, Math.max(0, Math.floor(x / k))), u = (x - i * k) / k; return pts[i] * (1 - u) + pts[i + 1] * u; };
+const rAt = x => fn ? fn(x) : (hist[Math.floor(x / DT)] ? hist[Math.floor(x / DT)].r : 0);
+const Iat = x => {                                  // Integral von 0 bis x (Funktion: exakt genähert, von Hand: bisher aufgezeichnet)
+  let sm = 0;
+  if (fn) { const n = Math.max(1, Math.round(x / 0.01)), h = x / n; for (let i = 0; i < n; i++) sm += fn((i + .5) * h) * h; return sm; }
+  const n = Math.min(hist.length, Math.floor(x / DT + 1e-9)); for (let i = 0; i < n; i++) sm += hist[i].r * DT; return sm;
+};
+const kurve = f => { const a = [0]; let sm = 0; for (let i = 0; i < TMAX / DT - 1e-9; i++) { sm += f((i + .5) * DT) * DT; a.push(sm); } return a; };                  // Ableitung der gewählten Funktion; Anzeige an/aus
 let fn = null;                                   // gewählte Funktion oder null = Hahn von Hand
 const gleich = (a, b) => fn ? Math.sign(a) === Math.sign(b) : a === b;
 let hist = [];                                   // je Zeitschritt: { r, B }
@@ -237,7 +258,7 @@ function zeichneGraf() {
     gx.stroke(); gx.fillStyle = "#7c3aed"; gx.beginPath(); gx.arc(px(t), py(P0, fnD(t)), 6, 0, 7); gx.fill();
   }
   let tk1 = [-10, -5, 0, 5, 10]; P1.lo = -10; P1.hi = 10;
-  if (fn) {                                          // y-Achse an die Funktion anpassen: Verlauf wird deutlicher
+  if (fn && !raten) {                                // y-Achse an die Funktion anpassen: Verlauf wird deutlicher
     let lo = 0, hi = 0; for (let i = 0; i <= 240; i++) { const v = fn(i / 240 * TMAX); lo = Math.min(lo, v); hi = Math.max(hi, v); }
     const a = schoen(lo, hi, 4); P1.lo = a.lo; P1.hi = a.hi; tk1 = teilung(P1, a.schr);
   }
@@ -247,6 +268,15 @@ function zeichneGraf() {
     gx.strokeStyle = "rgba(232,113,15,.4)"; gx.setLineDash([6, 5]); gx.lineWidth = 2; gx.beginPath();
     for (let i = 0; i <= 240; i++) { const x = i / 240 * TMAX, y = py(P1, fn(x)); i ? gx.lineTo(px(x), y) : gx.moveTo(px(x), y); }
     gx.stroke(); gx.setLineDash([]);
+  }
+  if (raten && zeigeLoesung && ziel) {              // Lösung: Zielrate
+    gx.strokeStyle = "#16a34a"; gx.setLineDash([8, 5]); gx.lineWidth = 3; gx.beginPath();
+    for (let i = 0; i <= 240; i++) { const x = i / 240 * TMAX, y = py(P1, ziel.f(x)); i ? gx.lineTo(px(x), y) : gx.moveTo(px(x), y); }
+    gx.stroke(); gx.setLineDash([]);
+  }
+  if (mess) {                                        // Fläche zwischen a und b hervorheben
+    gx.fillStyle = "rgba(124,58,237,.28)";
+    for (let x = ma; x < mb - 1e-9; x += DT) { const r = rAt(x + DT / 2), h = Math.min(DT, mb - x); gx.fillRect(px(x), Math.min(py(P1, r), py(P1, 0)), px(x + h) - px(x) + .6, Math.abs(py(P1, r) - py(P1, 0))); }
   }
   for (let i = 0; i < n; i++) {
     const r = hist[i].r, x0 = px(i * DT), x1 = px((i + 1) * DT);
@@ -268,11 +298,15 @@ function zeichneGraf() {
   gx.strokeStyle = "#e8710f"; gx.lineWidth = 3; gx.beginPath();
   for (let i = 0; i < n; i++) { const x0 = px(i * DT), x1 = px((i + 1) * DT), y = py(P1, hist[i].r); i ? gx.lineTo(x0, y) : gx.moveTo(x0, y); gx.lineTo(x1, y); }
   gx.stroke();
+  if (raten) {                                       // Stützpunkte zum Ziehen
+    const k = TMAX / (NP - 1);
+    pts.forEach((v, i) => { gx.fillStyle = "#e8710f"; gx.strokeStyle = "#fff"; gx.lineWidth = 3; gx.beginPath(); gx.arc(px(i * k), py(P1, v), 11, 0, 7); gx.fill(); gx.stroke(); });
+  }
 
   // Integral: Bilanz seit Start = Fläche unter r(t) bis t (Zu- und Abfluss zusammen)
   P2.lo = -B0; P2.hi = BMAX - B0; let schr = 20;
   if (fn) {                                          // bei einer Funktion: Achse an den Verlauf anpassen
-    let I = 0, lo = 0, hi = 0; for (let i = 0; i < TMAX / DT; i++) { I += fn((i + .5) * DT) * DT; lo = Math.min(lo, I); hi = Math.max(hi, I); }
+    let lo = 0, hi = 0; for (const f of (raten && ziel ? [fn, ziel.f] : [fn])) { let I = 0; for (let i = 0; i < TMAX / DT; i++) { I += f((i + .5) * DT) * DT; lo = Math.min(lo, I); hi = Math.max(hi, I); } }
     const a = schoen(lo, hi, 4); P2.lo = a.lo; P2.hi = a.hi; schr = a.schr;
   }
   const tk = teilung(P2, schr);
@@ -287,6 +321,10 @@ function zeichneGraf() {
   gx.moveTo(px(0), py(P2, 0)); for (let i = 0; i < n; i++) gx.lineTo(px((i + 1) * DT), py(P2, hist[i].B - B0));
   gx.stroke();
   gx.fillStyle = "#e8710f"; gx.beginPath(); gx.arc(px(t), py(P2, integral), 7, 0, 7); gx.fill();
+  const Ks = raten ? kurve(sf) : null, Kz = raten && ziel ? kurve(ziel.f) : null;
+  const strich = (K, P, off, farbe) => { gx.strokeStyle = farbe; gx.setLineDash([8, 5]); gx.lineWidth = 3; gx.beginPath(); K.forEach((v, i) => { const x = px(i * DT), y = py(P, v + off); i ? gx.lineTo(x, y) : gx.moveTo(x, y); }); gx.stroke(); gx.setLineDash([]); };
+  if (Kz) strich(Kz, P2, 0, "#64748b");
+  if (Ks) strich(Ks, P2, 0, "rgba(232,113,15,.6)");
 
   // Wassermenge im Tank = Anfangsbestand + Integral
   achsen(P3, [0, 25, 50, 75, 100], "Wassermenge B(t) = B(0) + Integral, in l");
@@ -295,6 +333,18 @@ function zeichneGraf() {
   gx.strokeStyle = "#2563eb"; gx.lineWidth = 3.5; gx.lineJoin = "round"; gx.beginPath();
   gx.moveTo(px(0), py(P3, B0)); for (let i = 0; i < n; i++) gx.lineTo(px((i + 1) * DT), py(P3, hist[i].B));
   gx.stroke();
+  if (Kz) { strich(Kz, P3, B0, "#64748b"); gx.fillStyle = "#475569"; gx.font = "700 14px Inter, sans-serif"; gx.textAlign = "right"; gx.fillText("Ziel", px(TMAX) - 6, py(P3, Kz[Kz.length - 1] + B0) - 10); }
+  if (Ks) strich(Ks, P3, B0, "rgba(232,113,15,.6)");
+  if (mess) {                                        // Messfenster a, b
+    const a0 = Iat(ma), b0 = Iat(mb);
+    gx.fillStyle = "rgba(124,58,237,.07)"; gx.fillRect(px(ma), P1.t, px(mb) - px(ma), P3.b - P1.t);
+    gx.strokeStyle = "#7c3aed"; gx.lineWidth = 2; gx.setLineDash([7, 5]);
+    for (const x of [ma, mb]) { gx.beginPath(); gx.moveTo(px(x), P1.t); gx.lineTo(px(x), P3.b); gx.stroke(); }
+    gx.setLineDash([]);
+    for (const [x, nm] of [[ma, "a"], [mb, "b"]]) { gx.fillStyle = "#7c3aed"; gx.beginPath(); gx.arc(px(x), P1.t - 12, 12, 0, 7); gx.fill(); gx.fillStyle = "#fff"; gx.font = "700 14px Inter, sans-serif"; gx.textAlign = "center"; gx.fillText(nm, px(x), P1.t - 7); }
+    gx.fillStyle = "#7c3aed";
+    for (const [x, v] of [[ma, a0], [mb, b0]]) { gx.beginPath(); gx.arc(px(x), py(P2, v), 6, 0, 7); gx.fill(); gx.beginPath(); gx.arc(px(x), py(P3, v + B0), 6, 0, 7); gx.fill(); }
+  }
   gx.fillStyle = "#64748b"; gx.font = "14px Inter, sans-serif"; gx.textAlign = "center";
   for (let m = 0; m <= TMAX; m += XS()) gx.fillText(m, px(m), P3.b + 22);
   gx.textAlign = "right"; gx.fillText("t in min", GW - R, P3.b + 44);
@@ -315,6 +365,12 @@ function anzeige() {
   setTex($("formel"), "B(t)=" + fmt(B0, 0) + "\\,\\mathrm{l}" + (integral < 0 ? "-" : "+") + nf(Math.abs(integral)) + "\\,\\mathrm{l}=" + nf(B) + "\\,\\mathrm{l}");
   $("vgs").textContent = fmt(zu - ab) + " l"; $("vzu").textContent = "+" + fmt(zu) + " l"; $("vab").textContent = fmt(ab) + " l"; $("vil").textContent = (integral > 0 ? "+" : "") + fmt(integral) + " l"; $("b0v").textContent = fmt(B0, 0) + " l";
   setTex($("zeit"), "t=" + nf(t) + "\\,\\mathrm{min}");
+  $("messbox").style.display = mess ? "" : "none";
+  if (mess) {
+    const Ia = Iat(ma), Ib = Iat(mb), d = Ib - Ia;
+    setTex($("messf"), "\\int_{" + nf(ma) + "}^{" + nf(mb) + "} r(s)\\,\\mathrm{d}s=" + (d >= 0 ? "+" : "") + nf(d) + "\\,\\mathrm{l}");
+    $("messt").textContent = "Änderung der Wassermenge von t = " + fmt(ma) + " min bis t = " + fmt(mb) + " min. Probe: I(b) − I(a) = " + fmt(Ib) + " l − (" + fmt(Ia) + " l)." + (!fn && mb > t ? " (Bisher aufgezeichnet bis t = " + fmt(t) + " min.)" : "");
+  }
   $("play").textContent = laeuft ? "⏸ Pause" : "▶ Start";
   document.querySelectorAll(".presets .btn[data-r]").forEach(b => b.style.outline = (+b.dataset.r === rate) ? "2px solid var(--primary)" : "");
 }
@@ -350,11 +406,30 @@ $("play").onclick = () => { if (t >= TMAX - 1e-9) neu(); laeuft = !laeuft; };
 $("reset").onclick = neu;
 $("b0").oninput = e => { B0 = +e.target.value; neu(); };
 FUNKTIONEN.forEach((o, i) => { const el = document.createElement("option"); el.value = i; el.textContent = o.name; $("fsel").appendChild(el); });
-const dUI = () => { $("dlab").style.display = fn ? "" : "none"; if (!fn) { zeigeD = false; $("dchk").checked = false; } layout(); platziereTitel(); };
-$("fsel").onchange = e => { const o = FUNKTIONEN[+e.target.value]; fn = o.f; fnD = o.d || null; if (!fn) setRate(0); neu(); dUI(); };
+const dUI = () => { $("dlab").style.display = fn && !raten ? "" : "none"; if (!fn || raten) { zeigeD = false; $("dchk").checked = false; } $("ratenUI").style.display = raten ? "" : "none"; layout(); platziereTitel(); };
+function neueAufgabe() {
+  const kand = FUNKTIONEN.filter(o => o.f && !o.raten); let gewaehlt = null;
+  for (let k = 0; k < 40 && !gewaehlt; k++) { const o = kand[Math.floor(Math.random() * kand.length)]; if (o === ziel) continue; const K = kurve(o.f); if (Math.min(...K) + B0 >= 3 && Math.max(...K) + B0 <= 97) gewaehlt = o; }
+  ziel = gewaehlt || ziel || kand[1]; pts = Array(NP).fill(0); zeigeLoesung = false; $("rmsg").textContent = ""; neu();
+}
+$("fsel").onchange = e => {
+  const o = FUNKTIONEN[+e.target.value]; raten = !!o.raten;
+  if (raten) { fn = sf; fnD = null; neueAufgabe(); } else { fn = o.f; fnD = o.d || null; if (!fn) setRate(0); neu(); }
+  dUI();
+};
+$("rneu").onclick = neueAufgabe;
+$("rloes").onclick = () => { zeigeLoesung = true; $("rmsg").style.color = "var(--ink2)"; $("rmsg").textContent = "Lösung (grün gestrichelt): " + ziel.name; };
+$("rpruef").onclick = () => {
+  const K1 = kurve(sf), K2 = kurve(ziel.f), TOL = 3; let m = 0, erst = -1;
+  K1.forEach((v, i) => { const d = Math.abs(v - K2[i]); m = Math.max(m, d); if (erst < 0 && d > TOL) erst = i; });
+  const msg = $("rmsg");
+  if (erst < 0) { msg.style.color = "var(--pos)"; msg.textContent = "Richtig! Die Wassermenge weicht höchstens " + fmt(m) + " l vom Ziel ab."; }
+  else { const tw = erst * DT, z = ziel.f(tw), a = sf(tw); msg.style.color = "var(--neg)"; msg.textContent = "Noch nicht: Ab t ≈ " + fmt(tw) + " min weicht die Wassermenge um mehr als " + TOL + " l ab. Die Rate müsste davor " + (a < z ? "größer" : "kleiner") + " sein."; }
+};
+$("mchk").onchange = e => { mess = e.target.checked; };
 document.querySelectorAll("#zspan .btn").forEach(b => b.onclick = () => { TMAX = +b.dataset.z; neu(); document.querySelectorAll("#zspan .btn").forEach(x => x.classList.toggle("on", x === b)); });
 $("dchk").onchange = e => { zeigeD = e.target.checked; layout(); platziereTitel(); };
-const vonHand = () => { if (fn) { fn = null; fnD = null; $("fsel").value = 0; dUI(); } };
+const vonHand = () => { if (fn) { fn = null; fnD = null; raten = false; $("fsel").value = 0; dUI(); } };
 $("hahn").oninput = e => { vonHand(); setRate(+e.target.value); };
 document.querySelectorAll(".presets .btn[data-r]").forEach(b => b.onclick = () => { vonHand(); setRate(+b.dataset.r); });
 // Hahn am Knopf drehen
@@ -371,6 +446,22 @@ tc.addEventListener("pointerdown", e => {
 });
 tc.addEventListener("pointermove", e => { if (dreht) drehe(e); });
 tc.addEventListener("pointerup", () => { dreht = false; });
+function gpos(e) { const rc = gc.getBoundingClientRect(); return [(e.clientX - rc.left) / rc.width * GW, (e.clientY - rc.top) / rc.height * GH]; }
+gc.addEventListener("pointerdown", e => {
+  const [x, y] = gpos(e);
+  if (raten) { const k = TMAX / (NP - 1); for (let i = 0; i < NP; i++) if (Math.hypot(x - px(i * k), y - py(P1, pts[i])) < 24) { zieh = { p: i }; break; } }
+  if (!zieh && mess) {
+    for (const w of ["a", "b"]) { const xx = px(w === "a" ? ma : mb); if (Math.hypot(x - xx, y - (P1.t - 12)) < 26 || (Math.abs(x - xx) < 14 && y > P1.t && y < P3.b)) { zieh = { m: w }; break; } }
+  }
+  if (zieh) { gc.setPointerCapture(e.pointerId); if (zieh.p !== undefined && t > 0) neu(); bewege(e); }
+});
+gc.addEventListener("pointermove", e => { if (zieh) bewege(e); });
+gc.addEventListener("pointerup", () => { zieh = null; });
+function bewege(e) {
+  const [x, y] = gpos(e);
+  if (zieh.p !== undefined) pts[zieh.p] = Math.round(Math.max(-10, Math.min(10, P1.lo + (P1.b - y) / (P1.b - P1.t) * (P1.hi - P1.lo))) * 2) / 2;
+  else { const v = Math.round(Math.max(0, Math.min(TMAX, (x - L) / (GW - L - R) * TMAX)) * 10) / 10; if (zieh.m === "a") ma = Math.min(v, mb - 0.2); else mb = Math.max(v, ma + 0.2); }
+}
 requestAnimationFrame(ms => { last = ms; frame(ms); });
 const warte = setInterval(() => { if (window.MathJax && MathJax.startup && MathJax.startup.promise) { clearInterval(warte); MathJax.startup.promise.then(() => MathJax.typesetPromise()).then(() => { $("formel")._tex = null; $("zeit")._tex = null; }); } }, 50);
 </script>
