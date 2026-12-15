@@ -95,4 +95,31 @@ Object.assign(INHALTE, {
     ],
   },
 
+  // ===== Basisfach III.2 · Leistungsfach III.2 (Merkkasten und Einstieg; Übungen und Test folgen) =====
+  'Das Integral als orientierter Flächeninhalt': {
+    video: null,
+    werkzeug: { titel: 'Ausprobieren: Untergrenze und Obergrenze', url: 'werkzeuge/integral-grenzen.html', text: 'Verschiebe die Untergrenze \\(a\\) und die Obergrenze \\(b\\) und beobachte, wie sich das Integral verändert. Flächen oberhalb der Achse zählen plus, unterhalb minus.' },
+    kurz: String.raw`In III.1 war die Fläche unter dem Graphen der Rate die Änderung des Bestands. Jetzt geben wir dieser Fläche einen Namen und eine Schreibweise: das <b>bestimmte Integral</b>. Es gilt für jeden Graphen, auch für einen krummlinigen.`,
+    merk: {
+      zeilen: [
+        ['Bestimmtes Integral', String.raw`\int_a^b f(x)\,dx`],
+        ['Fläche oberhalb der x-Achse', String.raw`\text{zählt } +`],
+        ['Fläche unterhalb der x-Achse', String.raw`\text{zählt } -`],
+      ],
+      text: String.raw`Das <b>bestimmte Integral</b> \(\int_a^b f(x)\,dx\) ist eine <b>Zahl</b>: der <b>orientierte Flächeninhalt</b> zwischen dem Graphen von \(f\) und der \(x\)-Achse von der Untergrenze \(a\) bis zur Obergrenze \(b\). Flächenstücke oberhalb der Achse zählen positiv, unterhalb negativ, beide werden <b>verrechnet</b>. Bei einer Änderungsrate ist das Integral die Gesamtänderung des Bestands. Der Wert 0 heißt nicht, dass keine Fläche da ist: Plus und Minus können sich aufheben.`,
+    },
+    erklaerung: String.raw`<p>Die Grenzen \(a\) und \(b\) sind fest. Darum heißt das Integral <b>bestimmt</b>: Es kommt genau eine Zahl heraus. Im Werkzeug unten kannst du \(a\) und \(b\) verschieben und siehst, wie sich die Zahl verändert.</p>`,
+    beispiel: {
+      aufgabe: String.raw`Berechne \(\int_{-1}^{2} x\,dx\) mit Hilfe der Flächen zwischen dem Graphen von \(f(x) = x\) und der \(x\)-Achse.`,
+      schritte: [
+        String.raw`Von \(-1\) bis \(0\) liegt ein Dreieck unterhalb der Achse: Breite \(1\), Höhe \(1\), Fläche \(\frac12\cdot 1\cdot 1 = 0{,}5\). Es zählt negativ: \(-0{,}5\).`,
+        String.raw`Von \(0\) bis \(2\) liegt ein Dreieck oberhalb der Achse: Breite \(2\), Höhe \(2\), Fläche \(\frac12\cdot 2\cdot 2 = 2\). Es zählt positiv: \(+2\).`,
+        String.raw`Verrechnen: \(\int_{-1}^{2} x\,dx = 2 - 0{,}5 = 1{,}5\).`,
+      ],
+    },
+    fehler: String.raw`<b>Typische Fehler:</b> Das Integral für einen Flächeninhalt halten und Plus und Minus addieren, statt zu <b>verrechnen</b>. Außerdem: Ein Integral mit dem Wert 0 heißt nicht, dass keine Fläche da ist.`,
+    uebungen: [],
+    test: [],
+  },
+
 });
