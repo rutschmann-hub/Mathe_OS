@@ -32,6 +32,7 @@ input[type=range]{width:100%;accent-color:var(--q)}
 .btn:hover{background:#eef2f9}
 .btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
 .btn.pri:hover{background:#1d4ed8}
+.btn.on{background:var(--primary-50);border-color:var(--primary);color:var(--primary)}
 .vals{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-variant-numeric:tabular-nums;margin-top:12px}
 .vals .k{color:var(--muted)} .vals b{text-align:right;white-space:nowrap}
 .big{background:var(--primary-50);border:1px solid var(--primary-200);border-radius:var(--r-md);padding:10px 14px;margin-top:12px;font-variant-numeric:tabular-nums}
@@ -62,6 +63,8 @@ mjx-container{font-size:105%!important}
       <canvas id="tank" width="520" height="620" aria-label="Tank mit Hahn"></canvas>
       <div style="margin-bottom:10px"><div class="lbl">Rate</div>
         <select id="fsel" aria-label="Rate als Funktion wählen"></select>
+        <div class="lbl" style="margin-top:12px">Zeitachse bis <span style="text-transform:none;letter-spacing:0">(kleiner = Verlauf deutlicher)</span></div>
+        <div class="presets" id="zspan" style="margin-top:0"><button class="btn" data-z="6">6 min</button><button class="btn" data-z="8">8 min</button><button class="btn" data-z="10">10 min</button><button class="btn on" data-z="12">12 min</button></div>
         <label class="chk" id="dlab" style="display:none"><input type="checkbox" id="dchk"> Ableitung \(r'(t)\) zusätzlich zeigen</label></div>
       <div class="presets">
         <button class="btn ab" data-r="-8">Abfluss stark</button>
@@ -110,7 +113,7 @@ mjx-container{font-size:105%!important}
 "use strict";
 const $ = id => document.getElementById(id);
 const fmt = (v, d = 1) => (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d }).replace("-", "−");
-let B0 = 40; const BMAX = 100, TMAX = 12, DT = 0.05, SEK_PRO_MIN = 1.5;   // 1 min Modellzeit = 1,5 s
+let B0 = 40, TMAX = 12; const BMAX = 100, DT = 0.05, SEK_PRO_MIN = 1.5;   // 1 min Modellzeit = 1,5 s
 let wellen = 0, rate = 0, t = 0, B = B0, integral = 0, zu = 0, ab = 0, laeuft = false, last = 0, phase = 0;
 const FUNKTIONEN = [
   { name: "von Hand (Hahn drehen)", f: null },
@@ -201,13 +204,20 @@ function layout() {
   const h = 990 + off; if (GH !== h) { GH = h; gc.height = h; }
   $("gt0").style.display = mitD() ? "" : "none";
 }
+const XS = () => TMAX <= 6 ? 1 : 2;
 const px = tt => L + tt / TMAX * (GW - L - R);
 const py = (P, v) => P.b - (v - P.lo) / (P.hi - P.lo) * (P.b - P.t);
 
+function schoen(lo, hi, mind) {                    // Achsenbereich und Schrittweite passend zu den Werten
+  const sp = Math.max(hi - lo, mind), e = Math.pow(10, Math.floor(Math.log10(sp / 4)));
+  const schr = [1, 2, 5, 10].find(k => k * e >= sp / 4) * e;
+  return { lo: lo - .15 * sp, hi: hi + .15 * sp, schr };
+}
+const teilung = (P, schr) => { const tk = []; for (let v = Math.ceil(P.lo / schr) * schr; v <= P.hi + 1e-9; v += schr) tk.push(Math.round(v * 1000) / 1000); return tk; };
 function achsen(P, ticks, titel) {
   gx.strokeStyle = "#eef1f6"; gx.lineWidth = 1; gx.fillStyle = "#64748b"; gx.font = "14px Inter, sans-serif"; gx.textAlign = "right";
   for (const v of ticks) { gx.beginPath(); gx.moveTo(L, py(P, v)); gx.lineTo(GW - R, py(P, v)); gx.stroke(); gx.fillText(fmt(v, Number.isInteger(v) ? 0 : 1), L - 10, py(P, v) + 5); }
-  for (let m = 0; m <= TMAX; m += 2) { gx.beginPath(); gx.moveTo(px(m), P.t); gx.lineTo(px(m), P.b); gx.stroke(); }
+  for (let m = 0; m <= TMAX; m += XS()) { gx.beginPath(); gx.moveTo(px(m), P.t); gx.lineTo(px(m), P.b); gx.stroke(); }
   
 }
 
@@ -215,10 +225,9 @@ function zeichneGraf() {
   gx.clearRect(0, 0, GW, GH); gx.fillStyle = "#fff"; gx.fillRect(0, 0, GW, GH);
   const nDraw = hist.length;
   if (mitD()) {
-    let m = 0; for (let i = 0; i <= 240; i++) m = Math.max(m, Math.abs(fnD(i * 0.05)));
-    const e = Math.pow(10, Math.floor(Math.log10(m || 1))), nice = [1, 2, 2.5, 5, 10].find(k => k * e >= m * 1.05) * e;
-    P0.lo = -nice; P0.hi = nice;
-    achsen(P0, [-nice, -nice / 2, 0, nice / 2, nice], "");
+    let lo = 0, hi = 0; for (let i = 0; i <= 240; i++) { const v = fnD(i / 240 * TMAX); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    const a = schoen(lo, hi, 1); P0.lo = a.lo; P0.hi = a.hi;
+    achsen(P0, teilung(P0, a.schr), "");
     gx.strokeStyle = "rgba(124,58,237,.4)"; gx.setLineDash([6, 5]); gx.lineWidth = 2; gx.beginPath();
     for (let i = 0; i <= 240; i++) { const x = i / 240 * TMAX, y = py(P0, fnD(x)); i ? gx.lineTo(px(x), y) : gx.moveTo(px(x), y); }
     gx.stroke(); gx.setLineDash([]);
@@ -227,11 +236,16 @@ function zeichneGraf() {
     for (let i = 0; i <= nDraw; i++) { const x = px(i * DT), y = py(P0, fnD(i * DT)); i ? gx.lineTo(x, y) : gx.moveTo(x, y); }
     gx.stroke(); gx.fillStyle = "#7c3aed"; gx.beginPath(); gx.arc(px(t), py(P0, fnD(t)), 6, 0, 7); gx.fill();
   }
-  achsen(P1, [-10, -5, 0, 5, 10], "Rate r(t) in l/min");
+  let tk1 = [-10, -5, 0, 5, 10]; P1.lo = -10; P1.hi = 10;
+  if (fn) {                                          // y-Achse an die Funktion anpassen: Verlauf wird deutlicher
+    let lo = 0, hi = 0; for (let i = 0; i <= 240; i++) { const v = fn(i / 240 * TMAX); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    const a = schoen(lo, hi, 4); P1.lo = a.lo; P1.hi = a.hi; tk1 = teilung(P1, a.schr);
+  }
+  achsen(P1, tk1, "Rate r(t) in l/min");
   const n = hist.length;
   if (fn) {                                          // ganze Funktion blass im Voraus
     gx.strokeStyle = "rgba(232,113,15,.4)"; gx.setLineDash([6, 5]); gx.lineWidth = 2; gx.beginPath();
-    for (let i = 0; i <= 240; i++) { const x = i / 240 * TMAX, y = py(P1, Math.max(-10, Math.min(10, fn(x)))); i ? gx.lineTo(px(x), y) : gx.moveTo(px(x), y); }
+    for (let i = 0; i <= 240; i++) { const x = i / 240 * TMAX, y = py(P1, fn(x)); i ? gx.lineTo(px(x), y) : gx.moveTo(px(x), y); }
     gx.stroke(); gx.setLineDash([]);
   }
   for (let i = 0; i < n; i++) {
@@ -259,10 +273,9 @@ function zeichneGraf() {
   P2.lo = -B0; P2.hi = BMAX - B0; let schr = 20;
   if (fn) {                                          // bei einer Funktion: Achse an den Verlauf anpassen
     let I = 0, lo = 0, hi = 0; for (let i = 0; i < TMAX / DT; i++) { I += fn((i + .5) * DT) * DT; lo = Math.min(lo, I); hi = Math.max(hi, I); }
-    const sp = Math.max(hi - lo, 4); P2.lo = lo - .15 * sp; P2.hi = hi + .15 * sp;
-    const e = Math.pow(10, Math.floor(Math.log10(sp / 4))); schr = [1, 2, 5, 10].find(k => k * e >= sp / 4) * e;
+    const a = schoen(lo, hi, 4); P2.lo = a.lo; P2.hi = a.hi; schr = a.schr;
   }
-  const tk = []; for (let v = Math.ceil(P2.lo / schr) * schr; v <= P2.hi + 1e-9; v += schr) tk.push(Math.round(v * 100) / 100);
+  const tk = teilung(P2, schr);
   achsen(P2, tk, "Integralfunktion I(t) = ∫₀ᵗ r(s) ds in l: Bilanz seit Start (Zu- und Abfluss verrechnet)");
   for (let i = 0; i < n; i++) {
     const v = hist[i].B - B0, x0 = px(i * DT), x1 = px((i + 1) * DT);
@@ -283,7 +296,7 @@ function zeichneGraf() {
   gx.moveTo(px(0), py(P3, B0)); for (let i = 0; i < n; i++) gx.lineTo(px((i + 1) * DT), py(P3, hist[i].B));
   gx.stroke();
   gx.fillStyle = "#64748b"; gx.font = "14px Inter, sans-serif"; gx.textAlign = "center";
-  for (let m = 0; m <= TMAX; m += 2) gx.fillText(m, px(m), P3.b + 22);
+  for (let m = 0; m <= TMAX; m += XS()) gx.fillText(m, px(m), P3.b + 22);
   gx.textAlign = "right"; gx.fillText("t in min", GW - R, P3.b + 44);
   gx.strokeStyle = "rgba(15,23,42,.35)"; gx.setLineDash([6, 5]); gx.lineWidth = 1.5; gx.beginPath(); gx.moveTo(px(t), mitD() ? P0.t : P1.t); gx.lineTo(px(t), P3.b); gx.stroke(); gx.setLineDash([]);
   gx.fillStyle = "#2563eb"; gx.beginPath(); gx.arc(px(t), py(P3, B), 7, 0, 7); gx.fill();
@@ -303,7 +316,7 @@ function anzeige() {
   $("vgs").textContent = fmt(zu - ab) + " l"; $("vzu").textContent = "+" + fmt(zu) + " l"; $("vab").textContent = fmt(ab) + " l"; $("vil").textContent = (integral > 0 ? "+" : "") + fmt(integral) + " l"; $("b0v").textContent = fmt(B0, 0) + " l";
   setTex($("zeit"), "t=" + nf(t) + "\\,\\mathrm{min}");
   $("play").textContent = laeuft ? "⏸ Pause" : "▶ Start";
-  document.querySelectorAll(".presets .btn").forEach(b => b.style.outline = (+b.dataset.r === rate) ? "2px solid var(--primary)" : "");
+  document.querySelectorAll(".presets .btn[data-r]").forEach(b => b.style.outline = (+b.dataset.r === rate) ? "2px solid var(--primary)" : "");
 }
 
 // ---------- Simulation ----------
@@ -339,10 +352,11 @@ $("b0").oninput = e => { B0 = +e.target.value; neu(); };
 FUNKTIONEN.forEach((o, i) => { const el = document.createElement("option"); el.value = i; el.textContent = o.name; $("fsel").appendChild(el); });
 const dUI = () => { $("dlab").style.display = fn ? "" : "none"; if (!fn) { zeigeD = false; $("dchk").checked = false; } layout(); platziereTitel(); };
 $("fsel").onchange = e => { const o = FUNKTIONEN[+e.target.value]; fn = o.f; fnD = o.d || null; if (!fn) setRate(0); neu(); dUI(); };
+document.querySelectorAll("#zspan .btn").forEach(b => b.onclick = () => { TMAX = +b.dataset.z; neu(); document.querySelectorAll("#zspan .btn").forEach(x => x.classList.toggle("on", x === b)); });
 $("dchk").onchange = e => { zeigeD = e.target.checked; layout(); platziereTitel(); };
 const vonHand = () => { if (fn) { fn = null; fnD = null; $("fsel").value = 0; dUI(); } };
 $("hahn").oninput = e => { vonHand(); setRate(+e.target.value); };
-document.querySelectorAll(".presets .btn").forEach(b => b.onclick = () => { vonHand(); setRate(+b.dataset.r); });
+document.querySelectorAll(".presets .btn[data-r]").forEach(b => b.onclick = () => { vonHand(); setRate(+b.dataset.r); });
 // Hahn am Knopf drehen
 let dreht = false;
 function drehe(e) {
