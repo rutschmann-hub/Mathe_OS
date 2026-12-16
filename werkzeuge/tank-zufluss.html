@@ -35,9 +35,16 @@ input[type=range]{width:100%;accent-color:var(--q)}
 .btn.on{background:var(--primary-50);border-color:var(--primary);color:var(--primary)}
 .vals{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-variant-numeric:tabular-nums;margin-top:12px}
 .vals .k{color:var(--muted)} .vals b{text-align:right;white-space:nowrap}
-.big{background:var(--primary-50);border:1px solid var(--primary-200);border-radius:var(--r-md);padding:10px 14px;margin-top:12px;font-variant-numeric:tabular-nums}
-.big .f{color:var(--ink2);font-size:.92rem}
-.big .m{font-size:1.25rem;color:var(--primary);line-height:1.4;overflow-x:auto;max-width:100%}
+.big{background:linear-gradient(180deg,var(--primary-50),#fff 140%);border:1px solid var(--primary-200);border-radius:var(--r-lg,16px);padding:16px 18px 14px;margin-top:14px;font-variant-numeric:tabular-nums;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.big .bk{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big .bt{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.big #zeit{font-size:1.05rem;color:var(--ink2)}
+.big .m1{text-align:center;font-size:clamp(1.25rem,3.4vw,1.7rem);color:var(--ink);margin:6px 0 10px;overflow-x:auto}
+.big .m2{background:#fff;border:1px solid var(--primary-200);border-radius:12px;padding:12px 10px;text-align:center;font-size:clamp(.95rem,4.1vw,1.9rem);color:var(--primary);overflow-x:auto;max-width:100%}
+.big .vals{margin-top:12px;gap:0;font-size:.95rem}
+.big .vals>*{padding:7px 0;border-top:1px solid var(--primary-200)}
+.big .vals b{font-size:1.05rem;padding-left:12px}
+.big small{color:var(--muted);font-size:.8em}
 .msg{min-height:1.3em;margin-top:8px;font-size:.88rem;font-weight:600;color:var(--neg)}
 .hinweis{background:var(--soft);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px;font-size:.88rem;color:var(--ink2);margin-top:12px}
 .presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin-top:10px}.presets .btn{padding:8px 4px;font-size:.85rem;flex:none}.btn.zu{background:#effdf4;border-color:#bbf7d0}.btn.ab{background:#fef2f2;border-color:#fecaca}.kopf{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.kopf .m{font-size:1.35rem;font-weight:700;color:var(--primary)}
@@ -97,7 +104,7 @@ mjx-container{font-size:105%!important}
     </div>
 
     <div class="card">
-      <div id="warm" style="position:absolute;left:-9999px;top:0" aria-hidden="true">\(B(t)=0123456789{,}\,\mathrm{l\,min}+-=I(t)\)\(\displaystyle\int_0^1 r(s)\,\mathrm{d}s\)</div>
+      <div id="warm" style="position:absolute;left:-9999px;top:0" aria-hidden="true">\(B(t)=0123456789{,}\,\mathrm{l\,min}+-=I(t)\)\(\displaystyle\left(\mathbf{0123456789{,}\,\mathrm{l}}\right)\)\(\displaystyle\int_0^1 r(s)\,\mathrm{d}s\)</div>
       <div class="cw" id="cw1"><canvas id="graf" width="800" height="990" aria-label="Graphen der Änderungsrate und der Integralfunktion"></canvas>
         <div class="gt" id="gt0" style="display:none">Ableitung \(r'(t)\) (Steigung der Änderungsrate)</div>
         <div class="gt" id="gt1">Änderungsrate \(r(t)\) in l/min</div>
@@ -109,17 +116,18 @@ mjx-container{font-size:105%!important}
         <span id="legB"><i style="background:var(--primary)"></i>Wassermenge im Tank</span>
       </div>
       <div class="big">
-        <div class="f">\(B(t)=B(0)+\int_0^t r(s)\,\mathrm{d}s\)</div>
-        <div class="kopf"><span class="m" id="formel"></span><span id="zeit" style="color:var(--muted)"></span></div>
-        <div class="vals" style="margin-top:8px;font-size:.92rem">
-          <span class="k">Teilfläche oberhalb (Zufluss)</span><b style="color:var(--pos)" id="vzu"></b>
-          <span class="k">Teilfläche unterhalb (Abfluss)</span><b style="color:var(--neg)" id="vab"></b>
-          <span class="k"><b style="color:var(--ink)">Integral \(I(t)\) = Bilanz</b> (beide verrechnet)</span><b id="vil"></b>
-          <span class="k">Gesamtmenge geflossen (Beträge addiert)</span><b id="vgs"></b>
+        <div class="bk"><span class="bt">Rechnung</span><span id="zeit"></span></div>
+        <div class="m1">\(\displaystyle B(t)=B(0)+\int_0^t r(s)\,\mathrm{d}s\)</div>
+        <div class="m2" id="formel"></div>
+        <div class="vals">
+          <span class="k">Zufluss <small>(Fläche oberhalb)</small></span><b style="color:var(--pos)" id="vzu"></b>
+          <span class="k">Abfluss <small>(Fläche unterhalb)</small></span><b style="color:var(--neg)" id="vab"></b>
+          <span class="k"><b style="color:var(--ink)">Bilanz \(I(t)\)</b> <small>(verrechnet)</small></span><b id="vil"></b>
+          <span class="k">Gesamtmenge <small>(Beträge addiert)</small></span><b id="vgs"></b>
         </div>
-        <div id="messbox" style="display:none;margin-top:10px;padding-top:8px;border-top:1px solid var(--primary-200)">
-          <div class="m" id="messf" style="font-size:1.15rem;color:#6d28d9"></div>
-          <div id="messt" style="color:var(--ink2);font-size:.88rem;margin-top:2px"></div>
+        <div id="messbox" style="display:none;margin-top:14px">
+          <div class="m" id="messf" style="font-size:clamp(1rem,3.8vw,1.7rem);color:#6d28d9;text-align:center;background:#fff;border:1px solid var(--primary-200);border-radius:12px;padding:10px;overflow-x:auto"></div>
+          <div id="messt" style="color:var(--ink2);font-size:.88rem;margin-top:8px"></div>
         </div>
       </div>
       <div class="cw" id="cw2" style="margin-top:14px"><canvas id="graf2" width="800" height="300" aria-label="Graph der Wassermenge"></canvas>
@@ -426,7 +434,7 @@ function platziereTitel() {
 }
 layout(); platziereTitel();
 function anzeige() {
-  setTex($("formel"), "B(t)=" + fmt(B0, 0) + "\\,\\mathrm{l}" + (integral < 0 ? "-" : "+") + nf(Math.abs(integral)) + "\\,\\mathrm{l}=" + nf(B) + "\\,\\mathrm{l}");
+  setTex($("formel"), "\\displaystyle B(t)=" + fmt(B0, 0) + "\\,\\mathrm{l}+" + (integral < 0 ? "\\left(-" + nf(-integral) + "\\,\\mathrm{l}\\right)" : nf(integral) + "\\,\\mathrm{l}") + "=\\mathbf{" + nf(B) + "\\,\\mathrm{l}}");
   $("vgs").textContent = fmt(zu - ab) + " l"; $("vzu").textContent = "+" + fmt(zu) + " l"; $("vab").textContent = fmt(ab) + " l"; $("vil").textContent = (integral > 0 ? "+" : "") + fmt(integral) + " l"; $("b0v").textContent = fmt(B0, 0) + " l";
   setTex($("zeit"), "t=" + nf(t) + "\\,\\mathrm{min}");
   $("messbox").style.display = mess ? "" : "none";
