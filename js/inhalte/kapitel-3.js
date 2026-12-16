@@ -156,6 +156,26 @@ Object.assign(INHALTE, {
         loesung: String.raw`Die Teilstücke werden verrechnet: \(3 + (-5) = -2\).<br>
           Gesamte Fläche ohne Vorzeichen: \(3 + 5 = 8\).` },
     ],
+    generator: {
+      1: () => {
+        const c = nichtNull(-6, 6), a = zuf(-3, 2), b = a + zuf(2, 6), w = c * (b - a);
+        return { aufgabe: `\\text{Berechne } \\int_{${a}}^{${b}} ${c < 0 ? '(' + c + ')' : c}\\,dx \\text{ als Rechteckfläche.}`,
+          schritte: [`\\text{Breite } ${b} - ${a < 0 ? '(' + a + ')' : a} = ${b - a},\\quad \\text{Höhe } ${c}`, `\\int_{${a}}^{${b}} ${c < 0 ? '(' + c + ')' : c}\\,dx = ${b - a}\\cdot ${c < 0 ? '(' + c + ')' : c} = ${w}`],
+          pruef: [[w, flaecheZahl(() => c, a, b)]] };
+      },
+      2: () => {
+        const p = zuf(1, 4), q = zuf(p + 1, 6), w2 = q * q - p * p;
+        return { aufgabe: `\\text{Berechne } \\int_{-${p}}^{${q}} x\\,dx \\text{ mit Hilfe der beiden Dreiecke.}`,
+          schritte: [`\\text{Unterhalb } (-${p} \\text{ bis } 0)\\text{: } \\tfrac12\\cdot ${p}\\cdot ${p} = ${bruch(p * p, 2)}\\text{, zählt negativ}`, `\\text{Oberhalb } (0 \\text{ bis } ${q})\\text{: } \\tfrac12\\cdot ${q}\\cdot ${q} = ${bruch(q * q, 2)}\\text{, zählt positiv}`, `\\int_{-${p}}^{${q}} x\\,dx = ${bruch(q * q, 2)} - ${bruch(p * p, 2)} = ${bruch(w2, 2)}`],
+          pruef: [[w2 / 2, flaecheZahl(x => x, -p, q)]] };
+      },
+      3: () => {
+        const c = zuf(1, 4), T = zuf(c + 1, c + 5), w2 = (T - c) * (T - c) - c * c;
+        return { aufgabe: `\\text{Berechne } \\int_{0}^{${T}} (x - ${c})\\,dx \\text{. Die Nullstelle von } f(x) = x - ${c} \\text{ liegt bei } x = ${c}\\text{.}`,
+          schritte: [`\\text{Unterhalb } (0 \\text{ bis } ${c})\\text{: } \\tfrac12\\cdot ${c}\\cdot ${c} = ${bruch(c * c, 2)}\\text{, zählt negativ}`, `\\text{Oberhalb } (${c} \\text{ bis } ${T})\\text{: } \\tfrac12\\cdot ${T - c}\\cdot ${T - c} = ${bruch((T - c) * (T - c), 2)}\\text{, zählt positiv}`, `\\int_{0}^{${T}} (x - ${c})\\,dx = ${bruch((T - c) * (T - c), 2)} - ${bruch(c * c, 2)} = ${bruch(w2, 2)}`],
+          pruef: [[w2 / 2, flaecheZahl(x => x - c, 0, T)]] };
+      },
+    },
     test: [
       { frage: String.raw`Was ist \(\int_{0}^{3} 2\,dx\)?`,
         optionen: [String.raw`\(6\)`, String.raw`\(5\)`, String.raw`\(1{,}5\)`],
