@@ -55,21 +55,23 @@ mjx-container{font-size:105%!important}
 </head>
 <body>
 <div class="wrap">
-  <h1>Tank mit Zu- und Abfluss: der Bestand aus der Rate</h1>
-  <p class="sub">Drehe den Hahn und starte die Zeit. Die Fläche unter dem Graphen der Rate \(r(t)\) ist die Änderung der Wassermenge.</p>
+  <h1>Tank mit Zu- und Abfluss: der Bestand aus der Änderungsrate</h1>
+  <p class="sub">Drehe den Hahn und starte die Zeit. Die Fläche unter dem Graphen der Änderungsrate \(r(t)\) ist die Änderung der Wassermenge.</p>
 
   <div class="grid">
     <div class="card">
       <canvas id="tank" width="520" height="620" aria-label="Tank mit Hahn"></canvas>
-      <div style="margin-bottom:10px"><div class="lbl">Rate</div>
-        <select id="fsel" aria-label="Rate als Funktion wählen"></select>
+      <div style="margin-bottom:10px"><div class="lbl">Änderungsrate</div>
+        <select id="fsel" aria-label="Änderungsrate als Funktion wählen"></select>
         <div class="lbl" style="margin-top:12px">Zeitachse bis <span style="text-transform:none;letter-spacing:0">(kleiner = Verlauf deutlicher)</span></div>
         <div class="presets" id="zspan" style="margin-top:0"><button class="btn" data-z="6">6 min</button><button class="btn" data-z="8">8 min</button><button class="btn" data-z="10">10 min</button><button class="btn on" data-z="12">12 min</button></div>
         <label class="chk" id="dlab" style="display:none"><input type="checkbox" id="dchk"> Ableitung \(r'(t)\) zusätzlich zeigen</label>
+        <label class="chk"><input type="checkbox" id="rchk"> Änderungsrate ausblenden</label>
+        <label class="chk"><input type="checkbox" id="ichk"> Integralfunktion ausblenden</label>
         <label class="chk"><input type="checkbox" id="bchk"> Wassermenge (Bestand) ausblenden</label>
         <label class="chk" id="mlab"><input type="checkbox" id="mchk"> Fläche zwischen \(a\) und \(b\) messen</label>
         <div id="ratenUI" style="display:none;margin-top:10px">
-          <div class="hinweis" style="margin:0 0 8px">Ziehe die orangen Punkte im Graphen der Rate nach oben oder unten. Die Wassermenge soll zur gestrichelten grauen Zielkurve passen.</div>
+          <div class="hinweis" style="margin:0 0 8px">Ziehe die orangen Punkte im Graphen der Änderungsrate nach oben oder unten. Die Wassermenge soll zur gestrichelten grauen Zielkurve passen.</div>
           <div class="presets"><button class="btn pri" id="rpruef">Prüfen</button><button class="btn" id="rloes">Lösung zeigen</button><button class="btn" id="rneu">Neue Aufgabe</button></div>
           <div class="msg" id="rmsg" style="min-height:2.6em"></div>
         </div></div>
@@ -91,10 +93,10 @@ mjx-container{font-size:105%!important}
     </div>
 
     <div class="card">
-      <div id="warm" style="position:absolute;left:-9999px;top:0" aria-hidden="true">\(B(t)=0123456789{,}\,\mathrm{l\,min}+-=I(t)\)</div>
-      <div class="cw"><canvas id="graf" width="800" height="990" aria-label="Graph der Rate und des Bestands"></canvas>
-        <div class="gt" id="gt0" style="display:none">Ableitung \(r'(t)\) (Steigung der Rate)</div>
-        <div class="gt" id="gt1">Rate \(r(t)\) in l/min</div>
+      <div id="warm" style="position:absolute;left:-9999px;top:0" aria-hidden="true">\(B(t)=0123456789{,}\,\mathrm{l\,min}+-=I(t)\)\(\displaystyle\int_0^1 r(s)\,\mathrm{d}s\)</div>
+      <div class="cw" id="cw1"><canvas id="graf" width="800" height="990" aria-label="Graphen der Änderungsrate und der Integralfunktion"></canvas>
+        <div class="gt" id="gt0" style="display:none">Ableitung \(r'(t)\) (Steigung der Änderungsrate)</div>
+        <div class="gt" id="gt1">Änderungsrate \(r(t)\) in l/min</div>
         <div class="gt" id="gt2">Integralfunktion \(I(t)=\int_0^t r(s)\,\mathrm{d}s\) in l</div>
         </div>
       <div class="legend">
@@ -130,7 +132,7 @@ let B0 = 40, TMAX = 12; const BMAX = 100, DT = 0.05, SEK_PRO_MIN = 1.5;   // 1 m
 let wellen = 0, rate = 0, t = 0, B = B0, integral = 0, zu = 0, ab = 0, laeuft = false, last = 0, phase = 0;
 const FUNKTIONEN = [
   { name: "von Hand (Hahn drehen)", f: null },
-  { name: "Rate raten (Aufgabe)", f: null, raten: true },
+  { name: "Änderungsrate raten (Aufgabe)", f: null, raten: true },
   { name: "r(t) = 3  (konstant)", f: t => 3, d: t => 0 },
   { name: "r(t) = 0,8·t − 4  (linear)", f: t => 0.8 * t - 4, d: t => 0.8 },
   { name: "r(t) = 0,25·t² − 3·t + 5  (Grad 2)", f: t => 0.25 * t * t - 3 * t + 5, d: t => 0.5 * t - 3 },
@@ -220,18 +222,26 @@ function zeichneTank(ms) {
 // ---------- Graphen ----------
 const gv = $("graf"), gv2 = $("graf2"), gc = document.createElement("canvas");   // gc: ganze Zeichnung, gv/gv2 zeigen die beiden Teile
 gc.width = gv.width; gc.height = 990; const gx = gc.getContext("2d");
-const GW = gc.width, L = 66, R = 22; let GH = gc.height, TOPH = 0, BOT0 = 0, hideB = false;
+const GW = gc.width, L = 66, R = 22; let GH = gc.height, TOPH = 0, BOT0 = 0, BOT1 = 0, BOTX = 0, hideB = false;
 const P0 = { t: 70, b: 290, lo: -1, hi: 1 }, P1 = { t: 70, b: 330, lo: -10, hi: 10 }, P2 = { t: 405, b: 645, lo: 0, hi: BMAX }, P3 = { t: 720, b: 935, lo: 0, hi: BMAX };
 const mitD = () => zeigeD && fn && fnD;
-function layout() {
-  const off = mitD() ? 280 : 0;
-  P1.t = 70 + off; P1.b = 330 + off; P2.t = 405 + off; P2.b = 645 + off; P3.t = 720 + off; P3.b = 935 + off;
-  const h = 990 + off; if (GH !== h) { GH = h; gc.height = h; }
-  TOPH = P2.b + (hideB ? 52 : 30); BOT0 = P3.t - 56;
-  if (gv.height !== TOPH) gv.height = TOPH;
-  if (gv2.height !== GH - BOT0) gv2.height = GH - BOT0;
+let hideR = false, hideI = false, TOPY = 0, BOTY = 0;
+const showR = () => !hideR || raten;
+function layout() {                                  // sichtbare Graphen untereinander; ausgeblendete liegen unsichtbar unterhalb
+  const vis = [[P0, mitD(), 220, "gt0"], [P1, showR(), 260, "gt1"], [P2, !hideI, 240, "gt2"]];
+  let cur = 70, first = null, last = null;
+  for (const [P, v, h] of vis) if (v) { P.t = cur; P.b = cur + h; cur = P.b + 75; if (first === null) first = P.t; last = P.b; }
+  P3.t = cur; P3.b = cur + 215;
+  BOT1 = P3.b + 55; let d = BOT1 + 65; for (const [P, v, h] of vis) if (!v) { P.t = d; P.b = d + h; d = P.b + 75; }
+  const hidd = vis.some(v => !v[1]), gh = hidd ? d : BOT1; if (GH !== gh) { GH = gh; gc.height = gh; }
+  const top = first !== null;
+  TOPY = top ? first : P3.t; BOTY = hideB && top ? last : P3.b;
+  TOPH = top ? last + (hideB ? 52 : 30) : 0; BOT0 = P3.t - 56; BOTX = last;
+  if (top && gv.height !== TOPH) gv.height = TOPH;
+  if (gv2.height !== BOT1 - BOT0) gv2.height = BOT1 - BOT0;
+  $("cw1").style.display = top ? "" : "none";
   $("cw2").style.display = hideB ? "none" : ""; $("legB").style.display = hideB ? "none" : "";
-  $("gt0").style.display = mitD() ? "" : "none";
+  for (const [, v, , id] of vis) $(id).style.display = v ? "" : "none";
 }
 const XS = () => TMAX <= 6 ? 1 : 2;
 const px = tt => L + tt / TMAX * (GW - L - R);
@@ -345,11 +355,11 @@ function zeichneGraf() {
   if (Ks) strich(Ks, P3, B0, "rgba(232,113,15,.6)");
   if (mess) {                                        // Messfenster a, b
     const a0 = Iat(ma), b0 = Iat(mb);
-    gx.fillStyle = "rgba(124,58,237,.07)"; gx.fillRect(px(ma), P1.t, px(mb) - px(ma), P3.b - P1.t);
+    gx.fillStyle = "rgba(124,58,237,.07)"; gx.fillRect(px(ma), TOPY, px(mb) - px(ma), BOTY - TOPY);
     gx.strokeStyle = "#7c3aed"; gx.lineWidth = 2; gx.setLineDash([7, 5]);
-    for (const x of [ma, mb]) { gx.beginPath(); gx.moveTo(px(x), P1.t); gx.lineTo(px(x), P3.b); gx.stroke(); }
+    for (const x of [ma, mb]) { gx.beginPath(); gx.moveTo(px(x), TOPY); gx.lineTo(px(x), BOTY); gx.stroke(); }
     gx.setLineDash([]);
-    for (const [x, nm] of [[ma, "a"], [mb, "b"]]) { gx.fillStyle = "#7c3aed"; gx.beginPath(); gx.arc(px(x), P1.t + 14, 12, 0, 7); gx.fill(); gx.fillStyle = "#fff"; gx.font = "700 14px Inter, sans-serif"; gx.textAlign = "center"; gx.fillText(nm, px(x), P1.t + 19); }
+    for (const [x, nm] of [[ma, "a"], [mb, "b"]]) { gx.fillStyle = "#7c3aed"; gx.beginPath(); gx.arc(px(x), TOPY + 14, 12, 0, 7); gx.fill(); gx.fillStyle = "#fff"; gx.font = "700 14px Inter, sans-serif"; gx.textAlign = "center"; gx.fillText(nm, px(x), TOPY + 19); }
     gx.fillStyle = "#7c3aed";
     for (const [x, v] of [[ma, a0], [mb, b0]]) { gx.beginPath(); gx.arc(px(x), py(P2, v), 6, 0, 7); gx.fill(); gx.beginPath(); gx.arc(px(x), py(P3, v + B0), 6, 0, 7); gx.fill(); }
   }
@@ -357,13 +367,13 @@ function zeichneGraf() {
   for (let m = 0; m <= TMAX; m += XS()) gx.fillText(m, px(m), P3.b + 22);
   gx.textAlign = "right"; gx.fillText("t in min", GW - R, P3.b + 44);
   if (hideB) {                                       // ohne Bestands-Graph: Zeitachse unter dem Integral
-    gx.textAlign = "center"; for (let m = 0; m <= TMAX; m += XS()) gx.fillText(m, px(m), P2.b + 22);
-    gx.textAlign = "right"; gx.fillText("t in min", GW - R, P2.b + 44);
+    gx.textAlign = "center"; for (let m = 0; m <= TMAX; m += XS()) gx.fillText(m, px(m), BOTX + 22);
+    gx.textAlign = "right"; gx.fillText("t in min", GW - R, BOTX + 44);
   }
-  gx.strokeStyle = "rgba(15,23,42,.35)"; gx.setLineDash([6, 5]); gx.lineWidth = 1.5; gx.beginPath(); gx.moveTo(px(t), mitD() ? P0.t : P1.t); gx.lineTo(px(t), P3.b); gx.stroke(); gx.setLineDash([]);
+  gx.strokeStyle = "rgba(15,23,42,.35)"; gx.setLineDash([6, 5]); gx.lineWidth = 1.5; gx.beginPath(); gx.moveTo(px(t), TOPY); gx.lineTo(px(t), BOTY); gx.stroke(); gx.setLineDash([]);
   gx.fillStyle = "#2563eb"; gx.beginPath(); gx.arc(px(t), py(P3, B), 7, 0, 7); gx.fill();
-  gv.getContext("2d").drawImage(gc, 0, 0, GW, TOPH, 0, 0, GW, TOPH);
-  if (!hideB) gv2.getContext("2d").drawImage(gc, 0, BOT0, GW, GH - BOT0, 0, 0, GW, GH - BOT0);
+  if (TOPH) gv.getContext("2d").drawImage(gc, 0, 0, GW, TOPH, 0, 0, GW, TOPH);
+  if (!hideB) gv2.getContext("2d").drawImage(gc, 0, BOT0, GW, BOT1 - BOT0, 0, 0, GW, BOT1 - BOT0);
 }
 
 const nf = v => fmt(v).replace(",", "{,}").replace("−", "-");
@@ -372,7 +382,7 @@ function setTex(el, tex) {
   el._tex = tex; el.replaceChildren(MathJax.tex2chtml(tex));
 }
 function platziereTitel() {
-  [[P0, "gt0"], [P1, "gt1"], [P2, "gt2"], [P3, "gt3"]].forEach(([P, id]) => { const e = $(id); e.style.left = (L / GW * 100) + "%"; e.style.top = ((P.t - 54 - (id === "gt3" ? BOT0 : 0)) / (id === "gt3" ? GH - BOT0 : TOPH) * 100) + "%"; });
+  [[P0, "gt0"], [P1, "gt1"], [P2, "gt2"], [P3, "gt3"]].forEach(([P, id]) => { const e = $(id); e.style.left = (L / GW * 100) + "%"; e.style.top = ((P.t - 54 - (id === "gt3" ? BOT0 : 0)) / (id === "gt3" ? BOT1 - BOT0 : TOPH) * 100) + "%"; });
 }
 layout(); platziereTitel();
 function anzeige() {
@@ -441,6 +451,8 @@ $("rpruef").onclick = () => {
   else { const tw = erst * DT, z = ziel.f(tw), a = sf(tw); msg.style.color = "var(--neg)"; msg.textContent = "Noch nicht: Ab t ≈ " + fmt(tw) + " min weicht die Wassermenge um mehr als " + TOL + " l ab. Die Rate müsste davor " + (a < z ? "größer" : "kleiner") + " sein."; }
 };
 $("bchk").onchange = e => { hideB = e.target.checked; layout(); platziereTitel(); };
+$("rchk").onchange = e => { hideR = e.target.checked; layout(); platziereTitel(); };
+$("ichk").onchange = e => { hideI = e.target.checked; layout(); platziereTitel(); };
 $("mchk").onchange = e => { mess = e.target.checked; };
 document.querySelectorAll("#zspan .btn").forEach(b => b.onclick = () => { TMAX = +b.dataset.z; neu(); document.querySelectorAll("#zspan .btn").forEach(x => x.classList.toggle("on", x === b)); });
 $("dchk").onchange = e => { zeigeD = e.target.checked; layout(); platziereTitel(); };
@@ -466,7 +478,7 @@ gv.addEventListener("pointerdown", e => {
   const [x, y] = gpos(e);
   if (raten) { const k = TMAX / (NP - 1); for (let i = 0; i < NP; i++) if (Math.hypot(x - px(i * k), y - py(P1, pts[i])) < 24) { zieh = { p: i }; break; } }
   if (!zieh && mess) {
-    for (const w of ["a", "b"]) { const xx = px(w === "a" ? ma : mb); if (Math.hypot(x - xx, y - (P1.t + 14)) < 26 || (Math.abs(x - xx) < 14 && y > P1.t && y < P3.b)) { zieh = { m: w }; break; } }
+    for (const w of ["a", "b"]) { const xx = px(w === "a" ? ma : mb); if (Math.hypot(x - xx, y - (TOPY + 14)) < 26 || (Math.abs(x - xx) < 14 && y > TOPY && y < BOTY)) { zieh = { m: w }; break; } }
   }
   if (zieh) { gv.setPointerCapture(e.pointerId); if (zieh.p !== undefined && t > 0) neu(); bewege(e); }
 });
