@@ -63,6 +63,9 @@ mjx-container{font-size:105%!important}
       <canvas id="tank" width="520" height="620" aria-label="Tank mit Hahn"></canvas>
       <div style="margin-bottom:10px"><div class="lbl">Änderungsrate</div>
         <select id="fsel" aria-label="Änderungsrate als Funktion wählen"></select>
+        <div id="eigenUI" style="display:none;margin-top:8px"><div class="lbl" style="margin-bottom:4px"><span style="text-transform:none"><i>r</i>(<i>t</i>) =</span> <span style="text-transform:none;letter-spacing:0">(Variable t, z. B. 0,5t^2 - 4t + 6; sin, cos, exp, ln, sqrt, pi)</span></div>
+          <input type="text" id="eigen" value="(t-3)(t-8)/6" spellcheck="false" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit">
+          <div id="eigenmsg" style="font-size:.85rem;min-height:1.3em;margin-top:2px;color:var(--neg)"></div></div>
         <div class="lbl" style="margin-top:12px">Zeitachse bis <span style="text-transform:none;letter-spacing:0">(kleiner = Verlauf deutlicher)</span></div>
         <div class="presets" id="zspan" style="margin-top:0"><button class="btn" data-z="6">6 min</button><button class="btn" data-z="8">8 min</button><button class="btn" data-z="10">10 min</button><button class="btn on" data-z="12">12 min</button></div>
         <label class="chk" id="dlab" style="display:none"><input type="checkbox" id="dchk"> Ableitung \(r'(t)\) zusätzlich zeigen</label>
@@ -70,6 +73,7 @@ mjx-container{font-size:105%!important}
         <label class="chk"><input type="checkbox" id="ichk"> Integralfunktion ausblenden</label>
         <label class="chk"><input type="checkbox" id="bchk"> Wassermenge (Bestand) ausblenden</label>
         <label class="chk" id="mlab"><input type="checkbox" id="mchk"> Fläche zwischen \(a\) und \(b\) messen</label>
+        <div id="gUI" style="display:none;margin-top:6px;font-size:.9rem;color:var(--ink2)">Grenzen: \(a\) = <input type="number" id="na" step="0.1" min="0" style="width:4.6em"> \(b\) = <input type="number" id="nb" step="0.1" min="0" style="width:4.6em"> min</div>
         <div id="ratenUI" style="display:none;margin-top:10px">
           <div class="hinweis" style="margin:0 0 8px">Ziehe die orangen Punkte im Graphen der Änderungsrate nach oben oder unten. Die Wassermenge soll zur gestrichelten grauen Zielkurve passen.</div>
           <div class="presets"><button class="btn pri" id="rpruef">Prüfen</button><button class="btn" id="rloes">Lösung zeigen</button><button class="btn" id="rneu">Neue Aufgabe</button></div>
@@ -130,9 +134,45 @@ const $ = id => document.getElementById(id);
 const fmt = (v, d = 1) => (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d }).replace("-", "−");
 let B0 = 40, TMAX = 12; const BMAX = 100, DT = 0.05, SEK_PRO_MIN = 1.5;   // 1 min Modellzeit = 1,5 s
 let wellen = 0, rate = 0, t = 0, B = B0, integral = 0, zu = 0, ab = 0, laeuft = false, last = 0, phase = 0;
+let eigenF = t => 0;
+function parseF(src) {                               // kleiner Formel-Parser (ohne eval): + - * / ^, Klammern, t, sin, cos, tan, exp, ln, sqrt, abs, pi, e
+  const e = src.toLowerCase().replace(/\s+/g, "").replace(/,/g, ".").replace(/π/g, "pi").replace(/·/g, "*").replace(/−/g, "-");
+  const toks = e.match(/[a-z]+|\d+\.?\d*|\.\d+|[+\-*\/^()]/g) || [];
+  if (!toks.length || toks.join("") !== e) throw new Error("Unerlaubtes Zeichen");
+  const F = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, sqrt: Math.sqrt, abs: Math.abs };
+  let p = 0; const peek = () => toks[p];
+  const istStart = k => k !== undefined && (/^[a-z]|^[\d.]/.test(k) || k === "(");
+  function expr() { let v = term(); while (peek() === "+" || peek() === "-") { const o = toks[p++], l = v, r = term(); v = o === "+" ? (t => l(t) + r(t)) : (t => l(t) - r(t)); } return v; }
+  function term() {
+    let v = unary();
+    for (;;) {
+      const k = peek(), l = v;
+      if (k === "*" || k === "/") { p++; const r = unary(); v = k === "*" ? (t => l(t) * r(t)) : (t => l(t) / r(t)); }
+      else if (istStart(k)) { const r = unary(); v = t => l(t) * r(t); }
+      else return v;
+    }
+  }
+  function unary() { if (peek() === "-") { p++; const u = unary(); return t => -u(t); } if (peek() === "+") { p++; return unary(); } return power(); }
+  function power() { const b = atom(); if (peek() === "^") { p++; const x = unary(); return t => Math.pow(b(t), x(t)); } return b; }
+  function atom() {
+    const k = toks[p++];
+    if (k === undefined) throw new Error("Ausdruck endet zu früh");
+    if (k === "(") { const v = expr(); if (toks[p++] !== ")") throw new Error("Klammer fehlt"); return v; }
+    if (/^[\d.]/.test(k)) { const n = Number(k); if (isNaN(n)) throw new Error("Zahl " + k + " ungültig"); return () => n; }
+    if (k === "t" || k === "x") return t => t;
+    if (k === "pi") return () => Math.PI;
+    if (k === "e") return () => Math.E;
+    if (F[k]) { if (toks[p++] !== "(") throw new Error(k + " braucht eine Klammer"); const v = expr(); if (toks[p++] !== ")") throw new Error("Klammer fehlt"); const f = F[k]; return t => f(v(t)); }
+    throw new Error("Unbekannt: " + k);
+  }
+  const f = expr(); if (p < toks.length) throw new Error("Unerwartet: " + toks[p]);
+  for (let i = 0; i <= 24; i++) if (!isFinite(f(i * 0.5))) throw new Error("nicht überall im Bereich 0 bis 12 definiert");
+  return f;
+}
 const FUNKTIONEN = [
   { name: "von Hand (Hahn drehen)", f: null },
   { name: "Änderungsrate raten (Aufgabe)", f: null, raten: true },
+  { name: "eigene Funktion eintippen", eigen: true, f: t => eigenF(t), d: t => (eigenF(t + 1e-4) - eigenF(t - 1e-4)) / 2e-4 },
   { name: "r(t) = 3  (konstant)", f: t => 3, d: t => 0 },
   { name: "r(t) = 0,8·t − 4  (linear)", f: t => 0.8 * t - 4, d: t => 0.8 },
   { name: "r(t) = 0,25·t² − 3·t + 5  (Grad 2)", f: t => 0.25 * t * t - 3 * t + 5, d: t => 0.5 * t - 3 },
@@ -390,6 +430,7 @@ function anzeige() {
   $("vgs").textContent = fmt(zu - ab) + " l"; $("vzu").textContent = "+" + fmt(zu) + " l"; $("vab").textContent = fmt(ab) + " l"; $("vil").textContent = (integral > 0 ? "+" : "") + fmt(integral) + " l"; $("b0v").textContent = fmt(B0, 0) + " l";
   setTex($("zeit"), "t=" + nf(t) + "\\,\\mathrm{min}");
   $("messbox").style.display = mess ? "" : "none";
+  if (mess) for (const [id, v] of [["na", ma], ["nb", mb]]) { const el = $(id); el.max = TMAX; if (document.activeElement !== el) el.value = v.toFixed(1); }
   if (mess) {
     const Ia = Iat(ma), Ib = Iat(mb), d = Ib - Ia;
     setTex($("messf"), "\\int_{" + nf(ma) + "}^{" + nf(mb) + "} r(s)\\,\\mathrm{d}s=" + (d >= 0 ? "+" : "") + nf(d) + "\\,\\mathrm{l}");
@@ -430,7 +471,7 @@ $("play").onclick = () => { if (t >= TMAX - 1e-9) neu(); laeuft = !laeuft; };
 $("reset").onclick = neu;
 $("b0").oninput = e => { B0 = +e.target.value; neu(); };
 FUNKTIONEN.forEach((o, i) => { const el = document.createElement("option"); el.value = i; el.textContent = o.name; $("fsel").appendChild(el); });
-const dUI = () => { $("dlab").style.display = fn && !raten ? "" : "none"; if (!fn || raten) { zeigeD = false; $("dchk").checked = false; } $("ratenUI").style.display = raten ? "" : "none"; layout(); platziereTitel(); };
+const dUI = () => { $("eigenUI").style.display = FUNKTIONEN[+$("fsel").value].eigen ? "" : "none";  $("dlab").style.display = fn && !raten ? "" : "none"; if (!fn || raten) { zeigeD = false; $("dchk").checked = false; } $("ratenUI").style.display = raten ? "" : "none"; layout(); platziereTitel(); };
 function neueAufgabe() {
   const kand = FUNKTIONEN.filter(o => o.f && !o.raten); let gewaehlt = null;
   for (let k = 0; k < 40 && !gewaehlt; k++) { const o = kand[Math.floor(Math.random() * kand.length)]; if (o === ziel) continue; const K = kurve(o.f); if (Math.min(...K) + B0 >= 3 && Math.max(...K) + B0 <= 97) gewaehlt = o; }
@@ -442,6 +483,11 @@ $("fsel").onchange = e => {
   dUI();
 };
 $("rneu").onclick = neueAufgabe;
+function eigenUebernehmen() {
+  try { eigenF = parseF($("eigen").value); $("eigenmsg").textContent = ""; if (FUNKTIONEN[+$("fsel").value].eigen) neu(); }
+  catch (err) { $("eigenmsg").textContent = "Das verstehe ich noch nicht: " + err.message; }
+}
+$("eigen").oninput = eigenUebernehmen; eigenUebernehmen();
 $("rloes").onclick = () => { zeigeLoesung = true; $("rmsg").style.color = "var(--ink2)"; $("rmsg").textContent = "Lösung (grün gestrichelt): " + ziel.name; };
 $("rpruef").onclick = () => {
   const K1 = kurve(sf), K2 = kurve(ziel.f), TOL = 3; let m = 0, erst = -1;
@@ -453,8 +499,10 @@ $("rpruef").onclick = () => {
 $("bchk").onchange = e => { hideB = e.target.checked; layout(); platziereTitel(); };
 $("rchk").onchange = e => { hideR = e.target.checked; layout(); platziereTitel(); };
 $("ichk").onchange = e => { hideI = e.target.checked; layout(); platziereTitel(); };
-$("mchk").onchange = e => { mess = e.target.checked; };
-document.querySelectorAll("#zspan .btn").forEach(b => b.onclick = () => { TMAX = +b.dataset.z; neu(); document.querySelectorAll("#zspan .btn").forEach(x => x.classList.toggle("on", x === b)); });
+$("mchk").onchange = e => { mess = e.target.checked; $("gUI").style.display = mess ? "" : "none"; };
+const grenze = w => e => { const v = parseFloat(String(e.target.value).replace(",", ".")); if (isNaN(v)) return; if (w === "a") ma = Math.max(0, Math.min(v, mb - 0.2)); else mb = Math.min(TMAX, Math.max(v, ma + 0.2)); };
+$("na").oninput = grenze("a"); $("nb").oninput = grenze("b");
+document.querySelectorAll("#zspan .btn").forEach(b => b.onclick = () => { TMAX = +b.dataset.z; if (mb > TMAX) { mb = TMAX; ma = Math.min(ma, mb - 0.2); } neu(); document.querySelectorAll("#zspan .btn").forEach(x => x.classList.toggle("on", x === b)); });
 $("dchk").onchange = e => { zeigeD = e.target.checked; layout(); platziereTitel(); };
 const vonHand = () => { if (fn) { fn = null; fnD = null; raten = false; $("fsel").value = 0; dUI(); } };
 $("hahn").oninput = e => { vonHand(); setRate(+e.target.value); };
