@@ -1,0 +1,162 @@
+%% Arbeitsblatt zum Tank-Werkzeug (III.1/III.2).
+%% Schüler: lualatex arbeitsblatt_tank.tex
+%% Lösung:  lualatex -jobname=loesung_tank '\def\LOES{1}\input{arbeitsblatt_tank.tex}'
+\documentclass[11pt,a4paper]{scrartcl}
+\usepackage[ngerman]{babel}
+\usepackage{fontspec}
+\setmainfont{Nunito}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold]
+\setsansfont{Nunito}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold]
+\newfontfamily\titelfont{Marker Felt Wide}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{calc,arrows.meta}
+\pgfplotsset{compat=1.17}
+\usepackage[left=1.6cm,right=1.6cm,top=1.2cm,bottom=1.5cm]{geometry}
+\usepackage{setspace}
+\usepackage[shortlabels]{enumitem}
+\usepackage{array,colortbl}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\setstretch{1.12}
+\setlength{\parindent}{0pt}
+
+\newif\ifLOES \ifdefined\LOES \LOEStrue \fi
+\newcommand{\titel}{Tank mit Hahn}
+\newcommand{\untertitel}{Von der Änderungsrate zum Bestand \ifLOES\,--\, Lösung\fi}
+\newcommand{\material}{\mtag{Tank-Werkzeug (Tablet/PC)} \mtag{Bleistift} \mtag{Lineal}}
+
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{\small\color{gray} \titel\ \,·\, Seite \thepage\ von \pageref{LastPage}}
+
+\definecolor{cBlau}{HTML}{1F6FB2}
+\definecolor{cGruen}{HTML}{2E8B57}
+\definecolor{cOrange}{HTML}{E07B00}
+\definecolor{cLila}{HTML}{7B3FA0}
+\definecolor{cRot}{HTML}{C0392B}
+\definecolor{cGelb}{HTML}{F4B400}
+\definecolor{feld}{HTML}{0F4761}
+
+\newtcolorbox{auftrag}[3]{enhanced, colback=#1!5, colframe=#1, boxrule=1.2pt, arc=4mm,
+  fonttitle=\titelfont\large, coltitle=white, colbacktitle=#1,
+  title={\tikz[baseline=-0.6ex]\node[circle, fill=white, text=#1, inner sep=1.5pt, font=\bfseries, minimum size=1.6em]{#2};\ #3},
+  left=3mm, right=3mm, top=2mm, bottom=2mm, before skip=7pt, after skip=7pt, breakable=false}
+\newcommand{\birne}{\tikz[baseline=-0.7ex, scale=0.5]{\fill[cGelb] (0,0.15) circle (0.32); \fill[gray!70] (-0.16,-0.32) rectangle (0.16,-0.12);
+  \foreach \w in {30,90,150} \draw[cGelb, thick] (\w:0.48) -- (\w:0.66);}}
+\newtcolorbox{merke}{enhanced, colback=cGelb!12, colframe=cGelb!90!black, boxrule=1.2pt, arc=4mm, sharp corners=northwest,
+  fonttitle=\titelfont\large, coltitle=black, colbacktitle=cGelb!60, title={\birne\ Merke!},
+  attach boxed title to top left={xshift=4mm, yshift=-2.5mm}, boxed title style={arc=2mm, boxrule=0pt},
+  left=3mm, right=3mm, top=3mm, bottom=2mm, before skip=8pt, after skip=8pt}
+\newcommand{\linie}{\par\vspace{0.5cm}\noindent{\color{gray!70}\rule{\linewidth}{0.5pt}}}
+\newcommand{\mtag}[1]{\tikz[baseline=-0.7ex]\node[draw=feld!60, fill=white, rounded corners=6pt, inner sep=3pt, font=\small]{#1};}
+\newcommand{\teil}[1]{\par\vspace{4pt}{\titelfont\Large\color{feld} #1}\par}
+%% Antwort: Schüler = Lücke, Lösung = grün
+\newcommand{\A}[2][1.7cm]{\ifLOES\textbf{\color{cGruen}#2}\else\underline{\hspace{#1}}\fi}
+\newcommand{\Sol}[2][1]{\ifLOES\par\textbf{\color{cGruen}#2}\par\else\foreach\i in {1,...,#1}{\linie}\par\fi}
+
+\newcommand{\kopf}{%
+\begin{tcolorbox}[enhanced, colback=feld, colframe=feld, arc=5mm, left=5mm, right=5mm, top=3mm, bottom=3mm]
+\color{white}{\titelfont\fontsize{30}{34}\selectfont \titel}\\[4pt]{\large \untertitel}
+\end{tcolorbox}
+\vspace{2pt}
+Name: \underline{\hspace{6.5cm}} \hfill Klasse: \underline{\hspace{1.5cm}} \hfill Datum: \underline{\hspace{2.5cm}}\par
+\vspace{5pt}
+\textbf{Du brauchst:} \ \material\par}
+
+\begin{document}
+\kopf
+
+\teil{Teil A: Beobachten}
+
+\begin{auftrag}{cBlau}{1}{Der Bestand kehrt zurück}
+Öffne das Tank-Werkzeug. Wähle die Änderungsrate $r(t)=0{,}8\,t-4$ (linear), Zeitachse bis 10 min, Anfangsbestand \textbf{40 l}, und starte.\\[3pt]
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{|c|c|c|}\hline
+\rowcolor{cBlau!12}Zeit & Integral $I(t)$ (Bilanz) & Wassermenge $B(t)$\\\hline
+$t=5$\,min & \A[2cm]{$-10$ l} & \A[2cm]{$30$ l}\\\hline
+$t=10$\,min & \A[2cm]{$0$ l} & \A[2cm]{$40$ l}\\\hline
+\end{tabular}\\[5pt]
+\textbf{a)} Warum ist der Bestand bei $t=10$ wieder \textbf{40 l}, obwohl die ganze Zeit Wasser geflossen ist?
+\Sol[2]{Bis $t=5$ fließen 10 l ab, danach fließen 10 l zu. Die Flächen unter und über der $t$-Achse sind gleich groß und heben sich auf.}
+\textbf{b)} Wie viele Liter sind \emph{insgesamt} geflossen (ohne Vorzeichen)? \A{$20$ l}
+\end{auftrag}
+
+\begin{merke}
+Das \textbf{Integral} ist die \textbf{Bilanz}: Flächen \textbf{oberhalb} der $t$-Achse zählen \textbf{plus}, Flächen \textbf{unterhalb} zählen \textbf{minus}.
+Es gilt \ $B(t)=B(0)+\displaystyle\int_0^t r(s)\,\mathrm{d}s$.
+\end{merke}
+
+\begin{auftrag}{cGruen}{2}{Flächen im Graphen}
+Die Änderungsrate $r(t)$ in l/min eines Beckens mit \textbf{30 l} Anfangsbestand:
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=12.5cm,height=3.7cm,axis lines=middle,axis line style={-{Stealth[length=2mm]}},xmin=-0.3,xmax=9.8,ymin=-5,ymax=5.4,
+ xtick={0,1,...,9},ytick={-4,-2,2,4},xlabel={$t$ in min},ylabel={$r$ in l/min},grid=both,grid style={gray!25},
+ every axis x label/.style={at={(current axis.right of origin)},anchor=west},
+ every axis y label/.style={at={(current axis.above origin)},anchor=south},xticklabel style={fill=white,inner sep=1pt},extra y ticks={0},extra y tick labels={}]
+\addplot[thick,cBlau]coordinates{(0,0)(2,4)(5,4)(7,-4)(9,-4)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\textbf{a)} Berechne das Integral $\displaystyle\int_0^9 r(t)\,\mathrm{d}t$ aus Dreiecken und Rechtecken.
+\Sol[2]{$\;4+12+2-2-8=\mathbf{8}$ l \ (Dreieck 0--2: $4$, Rechteck 2--5: $12$, Dreieck 5--6: $+2$, Dreieck 6--7: $-2$, Rechteck 7--9: $-8$)}
+\textbf{b)} Wie viel Wasser ist bei $t=9$ im Becken? \A[2.4cm]{$30+8=38$ l}
+\quad \textbf{c)} Wann ist der Bestand am größten? \A[2.6cm]{$t=6$, $B=48$ l}\\[3pt]
+\textbf{d)} Wie viel Wasser ist insgesamt geflossen (ohne Vorzeichen)? \A{$4+12+2+2+8=28$ l}
+\end{auftrag}
+
+\newpage
+\teil{Teil B: Grenzen und Nullstellen}
+
+\begin{auftrag}{cOrange}{3}{Integral zwischen $a$ und $b$}
+Wähle $r(t)=0{,}04\,(t-2)(t-6)(t-10)$ (Grad 3), Anfangsbestand \textbf{40 l}, Zeitachse bis 12 min. Starte, schalte \emph{Fläche zwischen $a$ und $b$ messen} ein und trage die Grenzen ein.\\[3pt]
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{|c|c|c|c|}\hline
+\rowcolor{cOrange!15}$a$ & $b$ & $\displaystyle\int_a^b r(t)\,\mathrm{d}t$ & Zufluss oder Abfluss?\\\hline
+0 & 2 & \A[1.6cm]{$-4{,}0$ l} & \A[2.5cm]{Abfluss}\\\hline
+2 & 6 & \A[1.6cm]{$+2{,}6$ l} & \A[2.5cm]{Zufluss}\\\hline
+6 & 10 & \A[1.6cm]{$-2{,}6$ l} & \A[2.5cm]{Abfluss}\\\hline
+0 & 12 & \A[1.6cm]{$0$ l} & \A[2.5cm]{ausgeglichen}\\\hline
+\end{tabular}\\[5pt]
+\textbf{a)} Bei welchen Zeiten ist $r(t)=0$? \A[2.8cm]{$t=2,\;6,\;10$}\\[2pt]
+\textbf{b)} Welche Wassermenge hat der Tank dort? \A[4cm]{$36$ l, $38{,}6$ l, $36$ l}\\[2pt]
+\textbf{c)} Was fällt dir an diesen Zeiten im Graphen der Wassermenge $B(t)$ auf?
+\Sol[2]{Bei $t=2$ und $t=10$ hat $B$ ein lokales Minimum, bei $t=6$ ein lokales Maximum. Dort wechselt $r$ das Vorzeichen: $r=0$ mit Vorzeichenwechsel heißt Extrempunkt von $B$.}
+\end{auftrag}
+
+\begin{auftrag}{cLila}{4}{Eigene Funktion}
+Wähle im Werkzeug \emph{eigene Funktion eintippen} und gib $r(t)=0{,}5t-3$ ein. Anfangsbestand \textbf{40 l}, Zeitachse bis 12 min.\\[3pt]
+\textbf{a)} Wann ist der Bestand am kleinsten, und wie groß ist er dann? \A[4.2cm]{$t=6$, $B=31$ l}\\[2pt]
+\textbf{b)} Miss $\displaystyle\int_4^{10} r(t)\,\mathrm{d}t$ und erkläre den Wert mit Flächen:\ \A[1.5cm]{$3$ l}
+\Sol[2]{$4$ bis $6$: Dreieck unter der Achse, $\frac12\cdot2\cdot1=1$, zählt $-1$. $6$ bis $10$: Dreieck über der Achse, $\frac12\cdot4\cdot2=4$, zählt $+4$. Bilanz: $-1+4=3$.}
+\textbf{c)} \emph{Knobelaufgabe:} Finde eine Funktion $r(t)$, bei der der Bestand nach 6 Minuten wieder so groß ist wie am Anfang, ohne dass $r(t)=0$ ist. Prüfe sie im Werkzeug.
+\Sol[2]{z.\,B. $r(t)=t-3$: Dreieck unter der Achse ($-4{,}5$) und gleich großes Dreieck darüber ($+4{,}5$). Auch $r(t)=2\sin(\pi t/3)$ geht.}
+\end{auftrag}
+
+\newpage
+\teil{Teil C: Rückwärts denken}
+
+\begin{auftrag}{cRot}{5}{Änderungsrate raten}
+Der Bestand verläuft so. Skizziere darunter die passende Änderungsrate $r(t)$.
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[name=B,width=11.5cm,height=3.8cm,axis lines=middle,axis line style={-{Stealth[length=2mm]}},xmin=-0.3,xmax=9,ymin=0,ymax=60,
+ xtick={0,1,...,8},ytick={20,35,50},xlabel={$t$ in min},ylabel={$B$ in l},grid=both,grid style={gray!25},
+ every axis x label/.style={at={(current axis.right of origin)},anchor=west},
+ every axis y label/.style={at={(current axis.above origin)},anchor=south},xticklabel style={fill=white,inner sep=1pt}]
+\addplot[thick,cBlau]coordinates{(0,20)(3,50)(5,50)(8,35)};
+\end{axis}
+\begin{axis}[at={(B.south west)},yshift=-4.6cm,anchor=north west,width=11.5cm,height=4.4cm,axis lines=middle,axis line style={-{Stealth[length=2mm]}},xmin=-0.3,xmax=9,ymin=-8,ymax=12,
+ xtick={0,1,...,8},ytick={-5,5,10},xlabel={$t$ in min},ylabel={$r$ in l/min},grid=both,grid style={gray!25},
+ every axis x label/.style={at={(current axis.right of origin)},anchor=west},
+ every axis y label/.style={at={(current axis.above origin)},anchor=south},xticklabel style={fill=white,inner sep=1pt},extra y ticks={0},extra y tick labels={}]
+\ifLOES\addplot[very thick,cGruen,const plot mark left]coordinates{(0,10)(3,10)(3,0)(5,0)(5,-5)(8,-5)};\fi
+\end{axis}
+\end{tikzpicture}
+\end{center}
+\vspace{-3pt}
+Prüfe deine Skizze: Wähle im Werkzeug \emph{Änderungsrate raten}, ziehe die Punkte und lass dir die Lösung anzeigen. Wie steht die Steigung von $B$ im Zusammenhang mit $r$?
+\Sol[2]{Die Steigung von $B$ ist $r$: $10$ l/min (Anstieg), $0$ (waagerecht), $-5$ l/min (Abnahme). Bilanz: $30+0-15=15$ l, also $B(8)=35$ l.}
+\end{auftrag}
+
+\end{document}
